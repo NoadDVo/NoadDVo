@@ -1,0 +1,1720 @@
+{
+  "metadata": {
+    "format": "noaddvo.geometry.project",
+    "schemaVersion": 1
+  },
+  "objects": [
+    {
+      "createdAt": 1785222680494,
+      "dependencies": [],
+      "dependents": [
+        "segment-point-a-ms4bho6m-1-point-b-ms4bhpqh-2-ms4bhpqh-1",
+        "segment-point-c-ms4bhrsq-3-point-a-ms4bho6m-1-ms4bhtdg-3",
+        "point-ims4bifok-ms4bifok-4",
+        "point-irms4bifok-ms4bifok-5"
+      ],
+      "id": "point-a-ms4bho6m-1",
+      "locked": true,
+      "name": "A",
+      "pointKind": "free",
+      "style": {
+        "stroke": "#0b0f14",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "#0b0f14",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "point",
+      "updatedAt": 1785222696302,
+      "visible": true,
+      "x": -4,
+      "y": 3
+    },
+    {
+      "createdAt": 1785222682505,
+      "dependencies": [],
+      "dependents": [
+        "segment-point-a-ms4bho6m-1-point-b-ms4bhpqh-2-ms4bhpqh-1",
+        "segment-point-b-ms4bhpqh-2-point-c-ms4bhrsq-3-ms4bhrsr-2",
+        "point-ims4bifok-ms4bifok-4",
+        "point-irms4bifok-ms4bifok-5",
+        "segment-point-b-ms4bhpqh-2-point-g-ms4bjf1v-9-ms4bnq4q-9",
+        "angle-ms4bnxkc-3",
+        "segment-point-l-ms4bku5f-14-point-b-ms4bhpqh-2-ms4buy0j-12"
+      ],
+      "id": "point-b-ms4bhpqh-2",
+      "locked": true,
+      "name": "B",
+      "pointKind": "free",
+      "style": {
+        "stroke": "#0b0f14",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "#0b0f14",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "left",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "point",
+      "updatedAt": 1785223207483,
+      "visible": true,
+      "x": -6,
+      "y": -3
+    },
+    {
+      "createdAt": 1785222682505,
+      "dependencies": [
+        "point-a-ms4bho6m-1",
+        "point-b-ms4bhpqh-2"
+      ],
+      "dependents": [
+        "point-d-ms4birnt-6"
+      ],
+      "endPointId": "point-b-ms4bhpqh-2",
+      "id": "segment-point-a-ms4bho6m-1-point-b-ms4bhpqh-2-ms4bhpqh-1",
+      "locked": false,
+      "name": "AB",
+      "startPointId": "point-a-ms4bho6m-1",
+      "style": {
+        "stroke": "#0b0f14",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "transparent",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "segment",
+      "updatedAt": 1785223207484,
+      "visible": true
+    },
+    {
+      "createdAt": 1785222685178,
+      "dependencies": [],
+      "dependents": [
+        "segment-point-b-ms4bhpqh-2-point-c-ms4bhrsq-3-ms4bhrsr-2",
+        "segment-point-c-ms4bhrsq-3-point-a-ms4bho6m-1-ms4bhtdg-3",
+        "point-ims4bifok-ms4bifok-4",
+        "segment-point-g-ms4bjf1v-9-point-c-ms4bhrsq-3-ms4bnsgv-10",
+        "angle-ms4bo2ct-4"
+      ],
+      "id": "point-c-ms4bhrsq-3",
+      "locked": true,
+      "name": "C",
+      "pointKind": "free",
+      "style": {
+        "stroke": "#0b0f14",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "#0b0f14",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "point",
+      "updatedAt": 1785223263682,
+      "visible": true,
+      "x": 3,
+      "y": -3
+    },
+    {
+      "createdAt": 1785222685179,
+      "dependencies": [
+        "point-b-ms4bhpqh-2",
+        "point-c-ms4bhrsq-3"
+      ],
+      "dependents": [
+        "point-f-ms4biwor-8"
+      ],
+      "endPointId": "point-c-ms4bhrsq-3",
+      "id": "segment-point-b-ms4bhpqh-2-point-c-ms4bhrsq-3-ms4bhrsr-2",
+      "locked": false,
+      "name": "BC",
+      "startPointId": "point-b-ms4bhpqh-2",
+      "style": {
+        "stroke": "#0b0f14",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "transparent",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "segment",
+      "updatedAt": 1785223263682,
+      "visible": true
+    },
+    {
+      "createdAt": 1785222687220,
+      "dependencies": [
+        "point-c-ms4bhrsq-3",
+        "point-a-ms4bho6m-1"
+      ],
+      "dependents": [
+        "point-e-ms4bius3-7"
+      ],
+      "endPointId": "point-a-ms4bho6m-1",
+      "id": "segment-point-c-ms4bhrsq-3-point-a-ms4bho6m-1-ms4bhtdg-3",
+      "locked": false,
+      "name": "CA",
+      "startPointId": "point-c-ms4bhrsq-3",
+      "style": {
+        "stroke": "#0b0f14",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "transparent",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "segment",
+      "updatedAt": 1785223263682,
+      "visible": true
+    },
+    {
+      "centerPointId": "point-ims4bifok-ms4bifok-4",
+      "circleKind": "center-point",
+      "createdAt": 1785222716132,
+      "dependencies": [
+        "point-ims4bifok-ms4bifok-4",
+        "point-irms4bifok-ms4bifok-5"
+      ],
+      "dependents": [
+        "point-d-ms4birnt-6",
+        "point-e-ms4bius3-7",
+        "point-f-ms4biwor-8"
+      ],
+      "id": "circle-construction-ms4bifok-1",
+      "locked": false,
+      "name": "Incircle",
+      "radiusPointId": "point-irms4bifok-ms4bifok-5",
+      "style": {
+        "stroke": "#747b84",
+        "strokeWidth": 1.6,
+        "strokeOpacity": 0.86,
+        "fill": "transparent",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "circle",
+      "updatedAt": 1785223271103,
+      "visible": false
+    },
+    {
+      "construction": {
+        "pointAId": "point-b-ms4bhpqh-2",
+        "pointBId": "point-a-ms4bho6m-1",
+        "pointCId": "point-c-ms4bhrsq-3",
+        "type": "incenter"
+      },
+      "createdAt": 1785222716132,
+      "dependencies": [
+        "point-b-ms4bhpqh-2",
+        "point-a-ms4bho6m-1",
+        "point-c-ms4bhrsq-3"
+      ],
+      "dependents": [
+        "circle-construction-ms4bifok-1",
+        "point-irms4bifok-ms4bifok-5"
+      ],
+      "id": "point-ims4bifok-ms4bifok-4",
+      "locked": false,
+      "name": "Ims4bifok",
+      "pointKind": "derived",
+      "style": {
+        "stroke": "#747b84",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "#f8fafc",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "point",
+      "updatedAt": 1785223268980,
+      "visible": false,
+      "x": -2.947494568478064,
+      "y": -0.7998785659591598
+    },
+    {
+      "construction": {
+        "centerPointId": "point-ims4bifok-ms4bifok-4",
+        "sidePointAId": "point-b-ms4bhpqh-2",
+        "sidePointBId": "point-a-ms4bho6m-1",
+        "type": "inradius-point"
+      },
+      "createdAt": 1785222716132,
+      "dependencies": [
+        "point-ims4bifok-ms4bifok-4",
+        "point-b-ms4bhpqh-2",
+        "point-a-ms4bho6m-1"
+      ],
+      "dependents": [
+        "circle-construction-ms4bifok-1"
+      ],
+      "id": "point-irms4bifok-ms4bifok-5",
+      "locked": false,
+      "name": "IRms4bifok",
+      "pointKind": "derived",
+      "style": {
+        "stroke": "#747b84",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "#f8fafc",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "point",
+      "updatedAt": 1785223271103,
+      "visible": false,
+      "x": -5.034713026635554,
+      "y": -0.10413907990666349
+    },
+    {
+      "construction": {
+        "index": 0,
+        "sourceAId": "segment-point-a-ms4bho6m-1-point-b-ms4bhpqh-2-ms4bhpqh-1",
+        "sourceBId": "circle-construction-ms4bifok-1",
+        "type": "intersection"
+      },
+      "createdAt": 1785222731657,
+      "dependencies": [
+        "segment-point-a-ms4bho6m-1-point-b-ms4bhpqh-2-ms4bhpqh-1",
+        "circle-construction-ms4bifok-1"
+      ],
+      "dependents": [
+        "segment-point-d-ms4birnt-6-point-e-ms4bius3-7-ms4bja1r-4",
+        "segment-point-d-ms4birnt-6-point-f-ms4biwor-8-ms4bk8h7-5",
+        "point-g-ms4bkgko-10",
+        "point-i-ms4bkgko-11",
+        "segment-point-d-ms4birnt-6-point-l-ms4bku5f-14-ms4blmdo-7",
+        "segment-point-d-ms4birnt-6-point-l-ms4bpols-15-ms4bvoam-14"
+      ],
+      "id": "point-d-ms4birnt-6",
+      "locked": true,
+      "name": "D",
+      "pointKind": "derived",
+      "style": {
+        "stroke": "#747b84",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "#f8fafc",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "left",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "point",
+      "updatedAt": 1785223271103,
+      "visible": true,
+      "x": -5.034713026635554,
+      "y": -0.10413907990666349
+    },
+    {
+      "construction": {
+        "index": 0,
+        "sourceAId": "segment-point-c-ms4bhrsq-3-point-a-ms4bho6m-1-ms4bhtdg-3",
+        "sourceBId": "circle-construction-ms4bifok-1",
+        "type": "intersection"
+      },
+      "createdAt": 1785222735699,
+      "dependencies": [
+        "segment-point-c-ms4bhrsq-3-point-a-ms4bho6m-1-ms4bhtdg-3",
+        "circle-construction-ms4bifok-1"
+      ],
+      "dependents": [
+        "segment-point-d-ms4birnt-6-point-e-ms4bius3-7-ms4bja1r-4",
+        "segment-point-f-ms4biwor-8-point-e-ms4bius3-7-ms4bk9wz-6",
+        "point-j-ms4bknzm-12",
+        "point-k-ms4bknzm-13",
+        "arc-point-l-ms4bku5f-14-point-f-ms4biwor-8-point-e-ms4bius3-7-ms4bp4i2-1",
+        "arc-point-l-ms4bku5f-14-point-e-ms4bius3-7-point-f-ms4biwor-8-ms4bq3xk-2"
+      ],
+      "id": "point-e-ms4bius3-7",
+      "locked": true,
+      "name": "E",
+      "pointKind": "derived",
+      "style": {
+        "stroke": "#747b84",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "#f8fafc",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "point",
+      "updatedAt": 1785223271103,
+      "visible": true,
+      "x": -1.5156745186487104,
+      "y": 0.8705781588417523
+    },
+    {
+      "construction": {
+        "index": 0,
+        "sourceAId": "circle-construction-ms4bifok-1",
+        "sourceBId": "segment-point-b-ms4bhpqh-2-point-c-ms4bhrsq-3-ms4bhrsr-2",
+        "type": "intersection"
+      },
+      "createdAt": 1785222738171,
+      "dependencies": [
+        "circle-construction-ms4bifok-1",
+        "segment-point-b-ms4bhpqh-2-point-c-ms4bhrsq-3-ms4bhrsr-2"
+      ],
+      "dependents": [
+        "point-g-ms4bjf1v-9",
+        "segment-construction-ms4bjf1v-2",
+        "segment-point-d-ms4birnt-6-point-f-ms4biwor-8-ms4bk8h7-5",
+        "segment-point-f-ms4biwor-8-point-e-ms4bius3-7-ms4bk9wz-6",
+        "point-g-ms4bkgko-10",
+        "point-i-ms4bkgko-11",
+        "point-j-ms4bknzm-12",
+        "point-k-ms4bknzm-13",
+        "segment-point-l-ms4bku5f-14-point-f-ms4biwor-8-ms4blnpb-8",
+        "angle-ms4bnxkc-3",
+        "angle-ms4bo2ct-4",
+        "arc-point-l-ms4bku5f-14-point-f-ms4biwor-8-point-e-ms4bius3-7-ms4bp4i2-1",
+        "arc-point-l-ms4bku5f-14-point-e-ms4bius3-7-point-f-ms4biwor-8-ms4bq3xk-2",
+        "segment-point-f-ms4biwor-8-point-l-ms4br9ku-17-ms4brff3-11",
+        "angle-ms4brlwl-7"
+      ],
+      "id": "point-f-ms4biwor-8",
+      "locked": true,
+      "name": "F",
+      "pointKind": "derived",
+      "style": {
+        "stroke": "#747b84",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "#f8fafc",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "below",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "point",
+      "updatedAt": 1785223271103,
+      "visible": true,
+      "x": -2.9474945684780636,
+      "y": -3
+    },
+    {
+      "createdAt": 1785222755487,
+      "dependencies": [
+        "point-d-ms4birnt-6",
+        "point-e-ms4bius3-7"
+      ],
+      "dependents": [
+        "point-g-ms4bjf1v-9",
+        "point-l-ms4bqoss-16",
+        "point-l-ms4cuz41-1"
+      ],
+      "endPointId": "point-e-ms4bius3-7",
+      "id": "segment-point-d-ms4birnt-6-point-e-ms4bius3-7-ms4bja1r-4",
+      "locked": false,
+      "name": "DE",
+      "startPointId": "point-d-ms4birnt-6",
+      "style": {
+        "stroke": "#0b0f14",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "transparent",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "segment",
+      "updatedAt": 1785223271103,
+      "visible": true
+    },
+    {
+      "construction": {
+        "lineId": "segment-point-d-ms4birnt-6-point-e-ms4bius3-7-ms4bja1r-4",
+        "pointId": "point-f-ms4biwor-8",
+        "type": "line-projection-point"
+      },
+      "createdAt": 1785222761971,
+      "dependencies": [
+        "segment-point-d-ms4birnt-6-point-e-ms4bius3-7-ms4bja1r-4",
+        "point-f-ms4biwor-8"
+      ],
+      "dependents": [
+        "segment-construction-ms4bjf1v-2",
+        "segment-point-b-ms4bhpqh-2-point-g-ms4bjf1v-9-ms4bnq4q-9",
+        "segment-point-g-ms4bjf1v-9-point-c-ms4bhrsq-3-ms4bnsgv-10",
+        "angle-ms4bnxkc-3",
+        "angle-ms4bo2ct-4"
+      ],
+      "id": "point-g-ms4bjf1v-9",
+      "locked": false,
+      "name": "H",
+      "pointKind": "derived",
+      "style": {
+        "stroke": "#747b84",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "#f8fafc",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "point",
+      "updatedAt": 1785223271103,
+      "visible": true,
+      "x": -3.8411703422617,
+      "y": 0.2264531051464035
+    },
+    {
+      "createdAt": 1785222761971,
+      "dependencies": [
+        "point-g-ms4bjf1v-9",
+        "point-f-ms4biwor-8"
+      ],
+      "dependents": [],
+      "endPointId": "point-f-ms4biwor-8",
+      "id": "segment-construction-ms4bjf1v-2",
+      "locked": false,
+      "name": "Perpendicular Altitude",
+      "specialLineKind": "altitude",
+      "startPointId": "point-g-ms4bjf1v-9",
+      "style": {
+        "dash": "solid",
+        "fill": "transparent",
+        "fillOpacity": 0.1,
+        "labelVisible": true,
+        "stroke": "#000000",
+        "strokeOpacity": 0.72,
+        "strokeWidth": 1.4
+      },
+      "type": "segment",
+      "updatedAt": 1785225105240,
+      "visible": true
+    },
+    {
+      "createdAt": 1785222800107,
+      "dependencies": [
+        "point-d-ms4birnt-6",
+        "point-f-ms4biwor-8"
+      ],
+      "dependents": [
+        "point-k-ms4bknzm-13",
+        "point-l-ms4br9ku-17"
+      ],
+      "endPointId": "point-f-ms4biwor-8",
+      "id": "segment-point-d-ms4birnt-6-point-f-ms4biwor-8-ms4bk8h7-5",
+      "locked": false,
+      "name": "DF",
+      "startPointId": "point-d-ms4birnt-6",
+      "style": {
+        "stroke": "#0b0f14",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "transparent",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "segment",
+      "updatedAt": 1785223271103,
+      "visible": true
+    },
+    {
+      "createdAt": 1785222801971,
+      "dependencies": [
+        "point-f-ms4biwor-8",
+        "point-e-ms4bius3-7"
+      ],
+      "dependents": [
+        "point-i-ms4bkgko-11"
+      ],
+      "endPointId": "point-e-ms4bius3-7",
+      "id": "segment-point-f-ms4biwor-8-point-e-ms4bius3-7-ms4bk9wz-6",
+      "locked": false,
+      "name": "FE",
+      "startPointId": "point-f-ms4biwor-8",
+      "style": {
+        "stroke": "#0b0f14",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "transparent",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "segment",
+      "updatedAt": 1785223271103,
+      "visible": true
+    },
+    {
+      "construction": {
+        "type": "midpoint",
+        "pointAId": "point-d-ms4birnt-6",
+        "pointBId": "point-f-ms4biwor-8"
+      },
+      "createdAt": 1785222810600,
+      "dependencies": [
+        "point-d-ms4birnt-6",
+        "point-f-ms4biwor-8"
+      ],
+      "dependents": [
+        "segment-ms4bkgko"
+      ],
+      "id": "point-g-ms4bkgko-10",
+      "locked": false,
+      "name": "G",
+      "pointKind": "derived",
+      "style": {
+        "stroke": "#747b84",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "#f8fafc",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "point",
+      "updatedAt": 1785223282621,
+      "visible": false,
+      "x": -3.991103797556809,
+      "y": -1.5520695399533317
+    },
+    {
+      "construction": {
+        "type": "perpendicular-bisector-endpoint",
+        "pointAId": "point-d-ms4birnt-6",
+        "pointBId": "point-f-ms4biwor-8",
+        "limitObjectId": "segment-point-f-ms4biwor-8-point-e-ms4bius3-7-ms4bk9wz-6"
+      },
+      "createdAt": 1785222810600,
+      "dependencies": [
+        "point-d-ms4birnt-6",
+        "point-f-ms4biwor-8",
+        "segment-point-f-ms4biwor-8-point-e-ms4bius3-7-ms4bk9wz-6"
+      ],
+      "dependents": [
+        "segment-ms4bkgko"
+      ],
+      "id": "point-i-ms4bkgko-11",
+      "locked": false,
+      "name": "I",
+      "pointKind": "derived",
+      "style": {
+        "stroke": "#747b84",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "#f8fafc",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "point",
+      "updatedAt": 1785223271103,
+      "visible": false,
+      "x": -1.8377223398316196,
+      "y": 8.881784197001252e-16
+    },
+    {
+      "createdAt": 1785222810600,
+      "dependencies": [
+        "point-g-ms4bkgko-10",
+        "point-i-ms4bkgko-11"
+      ],
+      "dependents": [
+        "point-l-ms4bku5f-14"
+      ],
+      "endPointId": "point-i-ms4bkgko-11",
+      "id": "segment-ms4bkgko",
+      "locked": false,
+      "startPointId": "point-g-ms4bkgko-10",
+      "style": {
+        "stroke": "#0b0f14",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "transparent",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12
+      },
+      "type": "segment",
+      "updatedAt": 1785223282622,
+      "visible": false,
+      "specialLineKind": "perpendicular-bisector-3step"
+    },
+    {
+      "construction": {
+        "type": "midpoint",
+        "pointAId": "point-e-ms4bius3-7",
+        "pointBId": "point-f-ms4biwor-8"
+      },
+      "createdAt": 1785222820210,
+      "dependencies": [
+        "point-e-ms4bius3-7",
+        "point-f-ms4biwor-8"
+      ],
+      "dependents": [
+        "segment-ms4bknzm"
+      ],
+      "id": "point-j-ms4bknzm-12",
+      "locked": false,
+      "name": "J",
+      "pointKind": "derived",
+      "style": {
+        "stroke": "#747b84",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "#f8fafc",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "point",
+      "updatedAt": 1785223274824,
+      "visible": false,
+      "x": -2.231584543563387,
+      "y": -1.0647109205791239
+    },
+    {
+      "construction": {
+        "type": "perpendicular-bisector-endpoint",
+        "pointAId": "point-e-ms4bius3-7",
+        "pointBId": "point-f-ms4biwor-8",
+        "limitObjectId": "segment-point-d-ms4birnt-6-point-f-ms4biwor-8-ms4bk8h7-5"
+      },
+      "createdAt": 1785222820210,
+      "dependencies": [
+        "point-e-ms4bius3-7",
+        "point-f-ms4biwor-8",
+        "segment-point-d-ms4birnt-6-point-f-ms4biwor-8-ms4bk8h7-5"
+      ],
+      "dependents": [
+        "segment-ms4bknzm"
+      ],
+      "id": "point-k-ms4bknzm-13",
+      "locked": false,
+      "name": "K",
+      "pointKind": "derived",
+      "style": {
+        "stroke": "#747b84",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "#f8fafc",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "point",
+      "updatedAt": 1785223271103,
+      "visible": false,
+      "x": -5.109772228646444,
+      "y": 4.440892098500626e-16
+    },
+    {
+      "createdAt": 1785222820210,
+      "dependencies": [
+        "point-j-ms4bknzm-12",
+        "point-k-ms4bknzm-13"
+      ],
+      "dependents": [
+        "point-l-ms4bku5f-14"
+      ],
+      "endPointId": "point-k-ms4bknzm-13",
+      "id": "segment-ms4bknzm",
+      "locked": false,
+      "startPointId": "point-j-ms4bknzm-12",
+      "style": {
+        "stroke": "#0b0f14",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "transparent",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12
+      },
+      "type": "segment",
+      "updatedAt": 1785223274824,
+      "visible": false,
+      "specialLineKind": "perpendicular-bisector-3step"
+    },
+    {
+      "construction": {
+        "index": 0,
+        "sourceAId": "segment-ms4bkgko",
+        "sourceBId": "segment-ms4bknzm",
+        "type": "intersection"
+      },
+      "createdAt": 1785222828195,
+      "dependencies": [
+        "segment-ms4bkgko",
+        "segment-ms4bknzm"
+      ],
+      "dependents": [
+        "segment-point-d-ms4birnt-6-point-l-ms4bku5f-14-ms4blmdo-7",
+        "segment-point-l-ms4bku5f-14-point-f-ms4biwor-8-ms4blnpb-8",
+        "arc-point-l-ms4bku5f-14-point-f-ms4biwor-8-point-e-ms4bius3-7-ms4bp4i2-1",
+        "arc-point-l-ms4bku5f-14-point-e-ms4bius3-7-point-f-ms4biwor-8-ms4bq3xk-2",
+        "segment-point-l-ms4bku5f-14-point-b-ms4bhpqh-2-ms4buy0j-12"
+      ],
+      "id": "point-l-ms4bku5f-14",
+      "locked": true,
+      "name": "O",
+      "pointKind": "derived",
+      "style": {
+        "stroke": "#747b84",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "#f8fafc",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "point",
+      "updatedAt": 1785223282622,
+      "visible": true,
+      "x": -2.947494568478064,
+      "y": -0.7998785659591598
+    },
+    {
+      "createdAt": 1785222864780,
+      "dependencies": [
+        "point-d-ms4birnt-6",
+        "point-l-ms4bku5f-14"
+      ],
+      "dependents": [],
+      "endPointId": "point-l-ms4bku5f-14",
+      "id": "segment-point-d-ms4birnt-6-point-l-ms4bku5f-14-ms4blmdo-7",
+      "locked": false,
+      "name": "DO",
+      "startPointId": "point-d-ms4birnt-6",
+      "style": {
+        "stroke": "#0b0f14",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "transparent",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "segment",
+      "updatedAt": 1785223282622,
+      "visible": true
+    },
+    {
+      "createdAt": 1785222866495,
+      "dependencies": [
+        "point-l-ms4bku5f-14",
+        "point-f-ms4biwor-8"
+      ],
+      "dependents": [],
+      "endPointId": "point-f-ms4biwor-8",
+      "id": "segment-point-l-ms4bku5f-14-point-f-ms4biwor-8-ms4blnpb-8",
+      "locked": false,
+      "name": "OF",
+      "startPointId": "point-l-ms4bku5f-14",
+      "style": {
+        "stroke": "#0b0f14",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "transparent",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "segment",
+      "updatedAt": 1785223282622,
+      "visible": true
+    },
+    {
+      "createdAt": 1785222962954,
+      "dependencies": [
+        "point-b-ms4bhpqh-2",
+        "point-g-ms4bjf1v-9"
+      ],
+      "dependents": [],
+      "endPointId": "point-g-ms4bjf1v-9",
+      "id": "segment-point-b-ms4bhpqh-2-point-g-ms4bjf1v-9-ms4bnq4q-9",
+      "locked": false,
+      "name": "BH",
+      "startPointId": "point-b-ms4bhpqh-2",
+      "style": {
+        "stroke": "#0b0f14",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "transparent",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "segment",
+      "updatedAt": 1785223271103,
+      "visible": true
+    },
+    {
+      "createdAt": 1785222965983,
+      "dependencies": [
+        "point-g-ms4bjf1v-9",
+        "point-c-ms4bhrsq-3"
+      ],
+      "dependents": [],
+      "endPointId": "point-c-ms4bhrsq-3",
+      "id": "segment-point-g-ms4bjf1v-9-point-c-ms4bhrsq-3-ms4bnsgv-10",
+      "locked": false,
+      "name": "HC",
+      "startPointId": "point-g-ms4bjf1v-9",
+      "style": {
+        "stroke": "#0b0f14",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "transparent",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "segment",
+      "updatedAt": 1785223271103,
+      "visible": true
+    },
+    {
+      "createdAt": 1785222972588,
+      "dependencies": [
+        "point-b-ms4bhpqh-2",
+        "point-g-ms4bjf1v-9",
+        "point-f-ms4biwor-8"
+      ],
+      "dependents": [],
+      "id": "angle-ms4bnxkc-3",
+      "label": "α",
+      "locked": false,
+      "name": "α",
+      "pointAId": "point-b-ms4bhpqh-2",
+      "pointCId": "point-f-ms4biwor-8",
+      "radius": 0.65,
+      "showLabel": true,
+      "showRightAngleMarker": false,
+      "style": {
+        "stroke": "#0b0f14",
+        "strokeWidth": 2,
+        "strokeOpacity": 0.92,
+        "fill": "transparent",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "angle",
+      "updatedAt": 1785223271103,
+      "vertexPointId": "point-g-ms4bjf1v-9",
+      "visible": false
+    },
+    {
+      "createdAt": 1785222978797,
+      "dependencies": [
+        "point-f-ms4biwor-8",
+        "point-g-ms4bjf1v-9",
+        "point-c-ms4bhrsq-3"
+      ],
+      "dependents": [],
+      "id": "angle-ms4bo2ct-4",
+      "label": "β",
+      "locked": false,
+      "name": "β",
+      "pointAId": "point-f-ms4biwor-8",
+      "pointCId": "point-c-ms4bhrsq-3",
+      "radius": 0.65,
+      "showLabel": true,
+      "showRightAngleMarker": false,
+      "style": {
+        "stroke": "#0b0f14",
+        "strokeWidth": 2,
+        "strokeOpacity": 0.92,
+        "fill": "transparent",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "angle",
+      "updatedAt": 1785223271103,
+      "vertexPointId": "point-g-ms4bjf1v-9",
+      "visible": false
+    },
+    {
+      "centerPointId": "point-l-ms4bku5f-14",
+      "createdAt": 1785223028234,
+      "dependencies": [
+        "point-l-ms4bku5f-14",
+        "point-f-ms4biwor-8",
+        "point-e-ms4bius3-7"
+      ],
+      "dependents": [
+        "point-l-ms4bpols-15"
+      ],
+      "direction": "counterclockwise",
+      "endPointId": "point-e-ms4bius3-7",
+      "id": "arc-point-l-ms4bku5f-14-point-f-ms4biwor-8-point-e-ms4bius3-7-ms4bp4i2-1",
+      "locked": false,
+      "name": "Arc FE",
+      "startPointId": "point-f-ms4biwor-8",
+      "style": {
+        "stroke": "#0b0f14",
+        "strokeWidth": 1.85,
+        "strokeOpacity": 1,
+        "fill": "transparent",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "arc",
+      "updatedAt": 1785223282622,
+      "visible": true
+    },
+    {
+      "createdAt": 1785223054288,
+      "dependencies": [
+        "arc-point-l-ms4bku5f-14-point-f-ms4biwor-8-point-e-ms4bius3-7-ms4bp4i2-1",
+        "slider-n-ms4bwii4-1"
+      ],
+      "dependents": [
+        "point-l-ms4bqoss-16",
+        "segment-construction-ms4bqost-5",
+        "point-l-ms4br9ku-17",
+        "segment-construction-ms4br9kv-6",
+        "angle-ms4brlwl-7",
+        "segment-point-d-ms4birnt-6-point-l-ms4bpols-15-ms4bvoam-14",
+        "point-l-ms4cuz41-1",
+        "segment-construction-ms4cuz41-1"
+      ],
+      "id": "point-l-ms4bpols-15",
+      "locked": false,
+      "name": "N",
+      "pointKind": "derived",
+      "style": {
+        "stroke": "#0b0f14",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "#0b0f14",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "point",
+      "updatedAt": 1785225393647,
+      "visible": true,
+      "x": -1.4635791142072656,
+      "y": -2.4242335915315287,
+      "construction": {
+        "type": "point-on-object",
+        "objectId": "arc-point-l-ms4bku5f-14-point-f-ms4biwor-8-point-e-ms4bius3-7-ms4bp4i2-1",
+        "bindSliderId": "slider-n-ms4bwii4-1"
+      }
+    },
+    {
+      "centerPointId": "point-l-ms4bku5f-14",
+      "createdAt": 1785223074152,
+      "dependencies": [
+        "point-l-ms4bku5f-14",
+        "point-e-ms4bius3-7",
+        "point-f-ms4biwor-8"
+      ],
+      "dependents": [],
+      "direction": "counterclockwise",
+      "endPointId": "point-f-ms4biwor-8",
+      "id": "arc-point-l-ms4bku5f-14-point-e-ms4bius3-7-point-f-ms4biwor-8-ms4bq3xk-2",
+      "locked": false,
+      "name": "Arc EF",
+      "startPointId": "point-e-ms4bius3-7",
+      "style": {
+        "stroke": "#0b0f14",
+        "strokeWidth": 1.85,
+        "strokeOpacity": 1,
+        "fill": "transparent",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "arc",
+      "updatedAt": 1785223282622,
+      "visible": true
+    },
+    {
+      "construction": {
+        "lineId": "segment-point-d-ms4birnt-6-point-e-ms4bius3-7-ms4bja1r-4",
+        "pointId": "point-l-ms4bpols-15",
+        "type": "line-projection-point"
+      },
+      "createdAt": 1785223101196,
+      "dependencies": [
+        "segment-point-d-ms4birnt-6-point-e-ms4bius3-7-ms4bja1r-4",
+        "point-l-ms4bpols-15"
+      ],
+      "dependents": [
+        "segment-construction-ms4bqost-5",
+        "segment-point-l-ms4bqoss-16-point-l-ms4br9ku-17-ms4bvbap-13"
+      ],
+      "id": "point-l-ms4bqoss-16",
+      "locked": false,
+      "name": "P",
+      "pointKind": "derived",
+      "style": {
+        "stroke": "#747b84",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "#f8fafc",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "point",
+      "updatedAt": 1785225393647,
+      "visible": true,
+      "x": -2.314874426292548,
+      "y": 0.6492125996361403
+    },
+    {
+      "createdAt": 1785223101197,
+      "dependencies": [
+        "point-l-ms4bqoss-16",
+        "point-l-ms4bpols-15"
+      ],
+      "dependents": [],
+      "endPointId": "point-l-ms4bpols-15",
+      "id": "segment-construction-ms4bqost-5",
+      "locked": false,
+      "name": "Perpendicular Altitude",
+      "specialLineKind": "altitude",
+      "startPointId": "point-l-ms4bqoss-16",
+      "style": {
+        "dash": "solid",
+        "fill": "transparent",
+        "fillOpacity": 0.1,
+        "labelVisible": true,
+        "stroke": "#747b84",
+        "strokeOpacity": 0.72,
+        "strokeWidth": 1.4
+      },
+      "type": "segment",
+      "updatedAt": 1785225393647,
+      "visible": false,
+      "showEqualityTicks": false
+    },
+    {
+      "construction": {
+        "lineId": "segment-point-d-ms4birnt-6-point-f-ms4biwor-8-ms4bk8h7-5",
+        "pointId": "point-l-ms4bpols-15",
+        "type": "line-projection-point"
+      },
+      "createdAt": 1785223128126,
+      "dependencies": [
+        "segment-point-d-ms4birnt-6-point-f-ms4biwor-8-ms4bk8h7-5",
+        "point-l-ms4bpols-15"
+      ],
+      "dependents": [
+        "segment-construction-ms4br9kv-6",
+        "segment-point-f-ms4biwor-8-point-l-ms4br9ku-17-ms4brff3-11",
+        "angle-ms4brlwl-7",
+        "segment-point-l-ms4bqoss-16-point-l-ms4br9ku-17-ms4bvbap-13"
+      ],
+      "id": "point-l-ms4br9ku-17",
+      "locked": false,
+      "name": "Q",
+      "pointKind": "derived",
+      "style": {
+        "stroke": "#747b84",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "#f8fafc",
+        "fillOpacity": 0,
+        "dash": "dashed",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "below",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "point",
+      "updatedAt": 1785225393647,
+      "visible": true,
+      "x": -2.713274463519906,
+      "y": -3.324963036809877
+    },
+    {
+      "createdAt": 1785223128127,
+      "dependencies": [
+        "point-l-ms4br9ku-17",
+        "point-l-ms4bpols-15"
+      ],
+      "dependents": [],
+      "endPointId": "point-l-ms4bpols-15",
+      "id": "segment-construction-ms4br9kv-6",
+      "locked": false,
+      "name": "Perpendicular Altitude",
+      "specialLineKind": "altitude",
+      "startPointId": "point-l-ms4br9ku-17",
+      "style": {
+        "dash": "solid",
+        "fill": "transparent",
+        "fillOpacity": 0.1,
+        "labelVisible": true,
+        "stroke": "#000000",
+        "strokeOpacity": 0.72,
+        "strokeWidth": 1.4
+      },
+      "type": "segment",
+      "updatedAt": 1785225393647,
+      "visible": true,
+      "showEqualityTicks": false
+    },
+    {
+      "createdAt": 1785223135695,
+      "dependencies": [
+        "point-f-ms4biwor-8",
+        "point-l-ms4br9ku-17"
+      ],
+      "dependents": [],
+      "endPointId": "point-l-ms4br9ku-17",
+      "id": "segment-point-f-ms4biwor-8-point-l-ms4br9ku-17-ms4brff3-11",
+      "locked": false,
+      "name": "FL",
+      "startPointId": "point-f-ms4biwor-8",
+      "style": {
+        "stroke": "#0b0f14",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "transparent",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "segment",
+      "updatedAt": 1785225393647,
+      "visible": true
+    },
+    {
+      "createdAt": 1785223144101,
+      "dependencies": [
+        "point-l-ms4bpols-15",
+        "point-l-ms4br9ku-17",
+        "point-f-ms4biwor-8"
+      ],
+      "dependents": [],
+      "id": "angle-ms4brlwl-7",
+      "label": "γ",
+      "locked": false,
+      "name": "γ",
+      "pointAId": "point-l-ms4bpols-15",
+      "pointCId": "point-f-ms4biwor-8",
+      "radius": 0.65,
+      "showLabel": true,
+      "showRightAngleMarker": true,
+      "style": {
+        "stroke": "#0b0f14",
+        "strokeWidth": 2,
+        "strokeOpacity": 0.92,
+        "fill": "transparent",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "angle",
+      "updatedAt": 1785225393647,
+      "vertexPointId": "point-l-ms4br9ku-17",
+      "visible": false
+    },
+    {
+      "createdAt": 1785223299763,
+      "dependencies": [
+        "point-l-ms4bku5f-14",
+        "point-b-ms4bhpqh-2"
+      ],
+      "dependents": [],
+      "endPointId": "point-b-ms4bhpqh-2",
+      "id": "segment-point-l-ms4bku5f-14-point-b-ms4bhpqh-2-ms4buy0j-12",
+      "locked": false,
+      "name": "OB",
+      "startPointId": "point-l-ms4bku5f-14",
+      "style": {
+        "stroke": "#0b0f14",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "transparent",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "segment",
+      "updatedAt": 1785223299763,
+      "visible": true
+    },
+    {
+      "createdAt": 1785223316977,
+      "dependencies": [
+        "point-l-ms4bqoss-16",
+        "point-l-ms4br9ku-17"
+      ],
+      "dependents": [],
+      "endPointId": "point-l-ms4br9ku-17",
+      "id": "segment-point-l-ms4bqoss-16-point-l-ms4br9ku-17-ms4bvbap-13",
+      "locked": false,
+      "name": "PQ",
+      "startPointId": "point-l-ms4bqoss-16",
+      "style": {
+        "stroke": "#0b0f14",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "transparent",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "segment",
+      "updatedAt": 1785225393647,
+      "visible": true
+    },
+    {
+      "createdAt": 1785223333822,
+      "dependencies": [
+        "point-d-ms4birnt-6",
+        "point-l-ms4bpols-15"
+      ],
+      "dependents": [],
+      "endPointId": "point-l-ms4bpols-15",
+      "id": "segment-point-d-ms4birnt-6-point-l-ms4bpols-15-ms4bvoam-14",
+      "locked": false,
+      "name": "DN",
+      "startPointId": "point-d-ms4birnt-6",
+      "style": {
+        "stroke": "#0b0f14",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "transparent",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "segment",
+      "updatedAt": 1785225393647,
+      "visible": true
+    },
+    {
+      "id": "slider-n-ms4bwii4-1",
+      "type": "slider",
+      "x": 2.925304612412969,
+      "y": 3.660051375175247,
+      "widthPx": 200,
+      "min": -1.5,
+      "max": 0.9,
+      "step": 0.1,
+      "value": -0.8305499999998667,
+      "variableName": "N",
+      "isAnimating": false,
+      "animationSpeed": 0.1,
+      "animationDirection": -1,
+      "visible": true,
+      "locked": false,
+      "style": {
+        "fill": "none",
+        "stroke": "#0b0f14",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fillOpacity": 0,
+        "labelVisible": true,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelPosition": "above-right",
+        "labelSize": 12
+      },
+      "dependencies": [],
+      "dependents": [
+        "point-l-ms4bpols-15"
+      ],
+      "createdAt": 1785223372972,
+      "updatedAt": 1785223739041
+    },
+    {
+      "construction": {
+        "lineId": "segment-point-d-ms4birnt-6-point-e-ms4bius3-7-ms4bja1r-4",
+        "pointId": "point-l-ms4bpols-15",
+        "type": "line-projection-point"
+      },
+      "createdAt": 1785224980801,
+      "dependencies": [
+        "segment-point-d-ms4birnt-6-point-e-ms4bius3-7-ms4bja1r-4",
+        "point-l-ms4bpols-15"
+      ],
+      "dependents": [
+        "segment-construction-ms4cuz41-1"
+      ],
+      "id": "point-l-ms4cuz41-1",
+      "locked": false,
+      "name": "P",
+      "pointKind": "derived",
+      "style": {
+        "stroke": "#747b84",
+        "strokeWidth": 2,
+        "strokeOpacity": 1,
+        "fill": "#f8fafc",
+        "fillOpacity": 0,
+        "dash": "solid",
+        "pointSize": 5,
+        "labelVisible": true,
+        "labelPosition": "above-right",
+        "labelSize": 12,
+        "pattern": {
+          "type": "none",
+          "density": 0.5,
+          "size": 10
+        }
+      },
+      "type": "point",
+      "updatedAt": 1785225393647,
+      "visible": true,
+      "x": -2.314874426292548,
+      "y": 0.6492125996361403
+    },
+    {
+      "createdAt": 1785224980801,
+      "dependencies": [
+        "point-l-ms4cuz41-1",
+        "point-l-ms4bpols-15"
+      ],
+      "dependents": [],
+      "endPointId": "point-l-ms4bpols-15",
+      "id": "segment-construction-ms4cuz41-1",
+      "locked": false,
+      "name": "Perpendicular Altitude",
+      "specialLineKind": "altitude",
+      "startPointId": "point-l-ms4cuz41-1",
+      "style": {
+        "dash": "solid",
+        "fill": "transparent",
+        "fillOpacity": 0.1,
+        "labelVisible": true,
+        "stroke": "#0b0f14",
+        "strokeOpacity": 0.72,
+        "strokeWidth": 1.4
+      },
+      "type": "segment",
+      "updatedAt": 1785225393647,
+      "visible": true
+    }
+  ],
+  "project": {
+    "app": "NoadDVo Geometry Studio",
+    "exportedAt": "2026-07-28T07:57:05.985Z",
+    "name": "NoadDVo Geometry Studio"
+  },
+  "selection": [
+    "segment-construction-ms4br9kv-6"
+  ],
+  "settings": {
+    "gridSize": 1,
+    "showAxes": true,
+    "showGrid": true,
+    "snapEnabled": true
+  },
+  "version": 1,
+  "viewport": {
+    "scale": 51.839999999999776,
+    "offsetX": 89.93462490750616,
+    "offsetY": -170.93679447893905,
+    "width": 1094,
+    "height": 461.96875
+  }
+}

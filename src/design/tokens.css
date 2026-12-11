@@ -1,0 +1,143 @@
+/*
+ * Theme tokens (space-separated RGB channels, used as rgb(var(--token) / alpha)).
+ * Selected by <html data-app-theme="...">; see src/design/themes.ts.
+ * The four themes follow four reference styles:
+ *   brutal-paper  retro reading app: cream paper, yellow bar, orange buttons, black rules, mono type
+ *   soft-studio   clinic dashboard: white rounded cards on grey, lavender + lime, black pill buttons
+ *   dusty-blue    learning app: dusty blue page, navy cards, big radii, friendly
+ *   mind-palace   editorial: warm frosted beige, black type, one orange accent
+ *
+ *   bg / surface / raised   page, panels, hovered or raised controls
+ *   border                  panel and control borders
+ *   primary / primary-hover main accent (buttons, focus)
+ *   active / active-text    selected tool, active tab
+ *   header / header-text    panel title bars
+ *   strong / strong-text    the dark "call to action" chip (navy / black cards)
+ *   text / text-muted       body text
+ *   shadow / overlay        offset shadows, modal backdrop
+ *   canvas / canvas-grid    drawing area (kept light so figures read like paper)
+ */
+
+:root,
+[data-app-theme="brutal-paper"] {
+  --color-bg: 252 235 210;
+  --color-surface: 253 241 222;
+  --color-raised: 255 248 236;
+  --color-border: 20 20 20;
+  --color-primary: 244 122 47;
+  --color-primary-hover: 249 222 60;
+  --color-active: 244 122 47;
+  --color-active-text: 20 20 20;
+  --color-header: 249 222 60;
+  --color-header-text: 20 20 20;
+  --color-strong: 244 122 47;
+  --color-strong-text: 20 20 20;
+  --color-text: 20 20 20;
+  --color-text-muted: 84 70 56;
+  --color-shadow: 20 20 20;
+  --color-overlay: 20 20 20;
+  --color-canvas: 255 250 241;
+  --color-canvas-grid: 120 90 50;
+  --font-ui: "IBM Plex Mono", "JetBrains Mono", ui-monospace, monospace;
+  --font-display: "IBM Plex Mono", "JetBrains Mono", ui-monospace, monospace;
+  --radius-card: 0px;
+  --radius-control: 0px;
+  --border-width: 1.5px;
+}
+
+[data-app-theme="soft-studio"] {
+  --color-bg: 237 237 240;
+  --color-surface: 255 255 255;
+  --color-raised: 245 245 248;
+  --color-border: 228 228 234;
+  --color-primary: 124 92 224;
+  --color-primary-hover: 105 74 205;
+  --color-active: 233 227 253;
+  --color-active-text: 76 52 170;
+  --color-header: 255 255 255;
+  --color-header-text: 20 20 24;
+  --color-strong: 20 20 24;
+  --color-strong-text: 255 255 255;
+  --color-text: 20 20 24;
+  --color-text-muted: 112 112 124;
+  --color-shadow: 20 20 40;
+  --color-overlay: 20 20 30;
+  --color-canvas: 255 255 255;
+  --color-canvas-grid: 110 100 160;
+  --color-accent-soft: 221 242 199;
+  --font-ui: "Inter", system-ui, sans-serif;
+  --font-display: "Inter", system-ui, sans-serif;
+  --radius-card: 22px;
+  --radius-control: 999px;
+  --border-width: 1px;
+}
+
+[data-app-theme="dusty-blue"] {
+  --color-bg: 200 217 234;
+  --color-surface: 238 242 246;
+  --color-raised: 225 233 242;
+  --color-border: 196 210 226;
+  --color-primary: 51 65 92;
+  --color-primary-hover: 38 50 74;
+  --color-active: 169 195 221;
+  --color-active-text: 31 42 64;
+  --color-header: 238 242 246;
+  --color-header-text: 31 42 64;
+  --color-strong: 51 65 92;
+  --color-strong-text: 238 242 246;
+  --color-text: 31 42 64;
+  --color-text-muted: 96 112 138;
+  --color-shadow: 31 42 64;
+  --color-overlay: 31 42 64;
+  --color-canvas: 248 250 252;
+  --color-canvas-grid: 51 65 92;
+  --font-ui: "Nunito", "Inter", system-ui, sans-serif;
+  --font-display: "Nunito", "Inter", system-ui, sans-serif;
+  --radius-card: 28px;
+  --radius-control: 14px;
+  --border-width: 1px;
+}
+
+[data-app-theme="mind-palace"] {
+  --color-bg: 216 209 196;
+  --color-surface: 239 237 230;
+  --color-raised: 230 227 218;
+  --color-border: 205 199 186;
+  --color-primary: 232 84 30;
+  --color-primary-hover: 205 68 18;
+  --color-active: 20 20 20;
+  --color-active-text: 239 237 230;
+  --color-header: 239 237 230;
+  --color-header-text: 20 20 20;
+  --color-strong: 20 20 20;
+  --color-strong-text: 239 237 230;
+  --color-text: 20 20 20;
+  --color-text-muted: 110 104 94;
+  --color-shadow: 40 30 20;
+  --color-overlay: 30 26 20;
+  --color-canvas: 246 244 239;
+  --color-canvas-grid: 90 80 64;
+  --font-ui: "Inter Tight", "Inter", system-ui, sans-serif;
+  --font-display: "Playfair Display", "Georgia", serif;
+  --radius-card: 18px;
+  --radius-control: 999px;
+  --border-width: 1px;
+}
+
+:root {
+  /* Aliases kept for existing components. */
+  --color-bg-secondary: var(--color-bg);
+  --color-surface-strong: var(--color-raised);
+  --color-accent-soft: var(--color-active);
+  --color-success: 16 185 129;
+  --color-warning: 245 158 11;
+  --color-danger: 239 68 68;
+  --radius-panel: var(--radius-card);
+  --radius-button: var(--radius-control);
+  --blur-panel: 0px;
+  --transition-fast: 150ms ease-out;
+}
+
+[data-app-theme="mind-palace"] {
+  --blur-panel: 14px;
+}

@@ -1,0 +1,28 @@
+:root {
+  color: rgb(var(--color-text));
+  font-synthesis: none;
+  text-rendering: geometricPrecision;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Soft themes read in sentence case: drop the all-caps, wide-tracked labels
+   that suit only the retro (brutal) theme. */
+[data-theme-shape="soft"] .uppercase {
+  text-transform: none;
+}
+
+[data-theme-shape="soft"] [class*="tracking-[0."] {
+  letter-spacing: 0;
+}
+
+[data-theme-shape="soft"] .font-black {
+  font-weight: 600;
+}
+
+/* Code stays monospace in every theme. */
+pre,
+code,
+textarea.font-mono {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}

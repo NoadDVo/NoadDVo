@@ -1,0 +1,32 @@
+node_modules
+dist
+.env
+.env.*
+!.env.example
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+vite-dev.log
+vite-dev.err
+*.tsbuildinfo
+
+# Build/test artefacts
+.tmp
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+
+# Local / scratch files (not part of the app)
+Claude outputs/
+.agents/
+skills-lock.json
+puppeteer-test/
+scratch.js
+script.cjs
+check-error.mjs
+linearTrims.ts
+xoa-5-file-cu.cmd
+CHUCNANG.html
+CHUCNANG.pdf

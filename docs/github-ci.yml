@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm run test:unit
+      - name: Build
+        run: npm run build
+      - name: Install LaTeX (TikZ + tkz-euclide)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends texlive-latex-base texlive-pictures texlive-latex-extra
+      - name: Every generated figure compiles
+        run: npm run test:latex
