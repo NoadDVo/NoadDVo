@@ -4,6 +4,7 @@ import { midpoint, normalize, vectorFromPoints } from "../../geometry/math";
 import { formatPoint, strokeOptions } from "../TikzFormatter";
 import { linearPathText } from "../TikzLinear";
 import { creationIndex, emitArcsByDirections, emitEqualTicks, emitRightAngle, emitRightAngleAt } from "../TikzMarks";
+import { BISECTOR_INNER_MM, BISECTOR_OUTER_MM } from "../TikzMarks";
 import type { TikzExportContext, TikzObjectExporter } from "../TikzTypes";
 import { exportPathLabel } from "../TikzPathLabel";
 
@@ -71,8 +72,10 @@ function emitBisectorArcs(
   }
 
   half = Math.abs(half);
-  emitArcsByDirections(context, vertexId, bisector - half, bisector, arcs, color);
-  emitArcsByDirections(context, vertexId, bisector, bisector + half, arcs, color);
+  // Same mark as on the canvas: one arc per half with 1–3 strokes across it.
+  const ticks = Math.min(3, arcs);
+  emitArcsByDirections(context, vertexId, bisector - half, bisector, 1, color, ticks, BISECTOR_INNER_MM);
+  emitArcsByDirections(context, vertexId, bisector, bisector + half, 1, color, ticks, BISECTOR_OUTER_MM);
 }
 
 function exportMarks(object: LineObject, context: TikzExportContext, pointA: PointObject, pointB: PointObject): void {

@@ -1,0 +1,17 @@
+node_modules
+dist
+.tmp
+.git
+Claude outputs
+.agents
+skills-lock.json
+puppeteer-test
+EXAMPLE
+scratch.js
+script.cjs
+check-error.mjs
+linearTrims.ts
+xoa-5-file-cu.cmd
+CHUCNANG.*
+*.log
+vite-dev.err

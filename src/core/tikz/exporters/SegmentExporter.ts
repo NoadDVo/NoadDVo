@@ -1,6 +1,7 @@
 import type { PointObject, SegmentObject } from "../../geometry";
 import { formatPoint, getTikzPointReference, hasArrows, strokeOptions } from "../TikzFormatter";
 import { exportPathLabel } from "../TikzPathLabel";
+import { BISECTOR_INNER_MM, BISECTOR_OUTER_MM } from "../TikzMarks";
 import { creationIndex, emitAngleArcs, emitEqualTicks, emitRightAngle } from "../TikzMarks";
 import type { TikzExportContext, TikzObjectExporter } from "../TikzTypes";
 
@@ -117,9 +118,11 @@ function exportBisectorMarks(segment: SegmentObject, context: TikzExportContext)
     return;
   }
 
-  const arcs = sameSpecialKindIndex(segment, context);
-  emitAngleArcs(context, sideA, segment.startPointId, endpoint.id, { arcs, color: segment.style.stroke });
-  emitAngleArcs(context, endpoint.id, segment.startPointId, sideC, { arcs, color: segment.style.stroke });
+  // Same mark as on the canvas: one arc on each half, with 1–3 strokes across it.
+  const ticks = Math.min(3, sameSpecialKindIndex(segment, context));
+  // Two radii (3 mm, 4 mm) like the canvas, the strokes on each arc.
+  emitAngleArcs(context, sideA, segment.startPointId, endpoint.id, { arcs: 1, color: segment.style.stroke, radiusMm: BISECTOR_INNER_MM, ticks });
+  emitAngleArcs(context, endpoint.id, segment.startPointId, sideC, { arcs: 1, color: segment.style.stroke, radiusMm: BISECTOR_OUTER_MM, ticks });
 }
 
 /** Perpendicular bisector: right angle at the midpoint and equal marks on both halves. */

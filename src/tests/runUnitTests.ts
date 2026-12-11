@@ -21,6 +21,7 @@ import { runLibraryAndExportTests } from "./geometry/libraryAndExport.test";
 import { runToolAuditTests } from "./audit/toolAudit.test";
 import { runTikzParserTests } from "./tikz/tikzParser.test";
 import { runLineStylesTests } from "./tikz/lineStyles.test";
+import { runDocumentWrapperTests, runMarkConsistencyTests } from "./tikz/documentWrapper.test";
 import { runWorkspaceUxTests } from "./workspace/workspaceUx.test";
 
 const suites = [
@@ -48,6 +49,8 @@ const suites = [
   ["project", runProjectTests],
   ["workspace-ux", runWorkspaceUxTests],
   ["line-styles", runLineStylesTests],
+  ["document-wrapper", runDocumentWrapperTests],
+  ["mark-consistency", runMarkConsistencyTests],
 ] as const;
 
 // Run every suite and report all failures, instead of stopping at the first one.

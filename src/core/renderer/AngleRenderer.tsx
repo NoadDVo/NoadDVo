@@ -169,18 +169,24 @@ export const AngleRenderer: GeometryRenderer<AngleObject> = {
     const radius = Math.max(0.15, object.radius);
     const stroke = isSelected ? "#7ddcff" : object.style.stroke;
     const strokeWidth = object.style.strokeWidth + (isSelected ? 1.25 : 0);
-    const degrees = Math.round((angleRadians(pointA, vertex, pointC) * 180) / Math.PI);
-    const label = object.label ?? object.name;
-    const displayLabel = object.showLabel
+    // Same rules as the TikZ export: measure shown by default, a marked right angle
+    // is 90° (even in a 3D projection) and its square needs no "90°" beside it.
+    const degrees = object.showRightAngleMarker ? 90 : Math.round((angleRadians(pointA, vertex, pointC) * 180) / Math.PI);
+    const label = object.label?.trim() || object.name?.trim() || "";
+    const showMeasure = object.showLabel ?? true;
+    const isRightMark = object.showRightAngleMarker || isRightAngle(pointA, vertex, pointC);
+    const displayLabel = isRightMark
       ? label
-        ? `${label} = ${degrees}°`
-        : `${degrees}°`
-      : label;
+      : showMeasure
+        ? label
+          ? `${label} = ${degrees}°`
+          : `${degrees}°`
+        : label;
     const labelScreen = worldToScreen(
       labelPoint(pointA, vertex, pointC, radius * 1.5),
       context.viewport,
     );
-    const isRight = isRightAngle(pointA, vertex, pointC);
+    const isRight = isRightMark;
     const arcPath = createArcPath(pointA, vertex, pointC, radius, context);
     const filledArcPath = createArcPath(pointA, vertex, pointC, radius, context, true);
     
@@ -242,7 +248,7 @@ export const AngleRenderer: GeometryRenderer<AngleObject> = {
             ))}
           </>
         )}
-        {object.style.labelVisible && label && (
+        {object.style.labelVisible && displayLabel && (
           <text
             fill="#0b0f14"
             fontFamily="Inter, ui-sans-serif, system-ui"

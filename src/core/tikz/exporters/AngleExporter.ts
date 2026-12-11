@@ -58,7 +58,9 @@ export const AngleExporter: TikzObjectExporter<AngleObject> = {
     }
 
     const isRight = object.showRightAngleMarker || isRightAngle(pointA, vertex, pointC);
-    const degrees = Math.round((angleRadians(pointA, vertex, pointC) * 180) / Math.PI);
+    // An angle marked as right is 90° even when drawn in a projection (3D solids):
+    // never print the projected size (45°, 135°…) next to its square.
+    const degrees = object.showRightAngleMarker ? 90 : Math.round((angleRadians(pointA, vertex, pointC) * 180) / Math.PI);
     const label = object.style.labelVisible ? formatAngleLabel(object.label ?? object.name, degrees, object.showLabel ?? true) : null;
     const fillVisible = context.options.preserveStyle && object.style.fill !== "transparent" && object.style.fillOpacity > 0;
 

@@ -67,17 +67,16 @@ for (const template of LESSON_TEMPLATES) {
 const failures = [];
 let count = 0;
 
+const { wrapTikzInStandaloneDocument } = require(path.join(root, "core/export/ExportTex.js"));
+
+// Compile exactly what the user gets: every TikZ mode, wrapped by the same
+// function as the "Cả tài liệu" button and the .tex download.
 for (const [name, objects] of figures) {
-  for (const mode of ["academic", "tkz-euclide"]) {
+  for (const mode of ["academic", "olympiad", "minimal", "tkz-euclide"]) {
     const code = generateTikz(objects, mode).code;
-    // Use the libraries the generator itself announces ("% Preamble: \usetikzlibrary{…}").
-    const announced = code.match(/% Preamble: (\\usetikzlibrary\{[^}]*\})/);
-    const preamble = mode === "tkz-euclide"
-      ? "\\usepackage{tkz-euclide}"
-      : `\\usepackage{tikz}\n${announced ? announced[1] : ""}`;
     const file = path.join(work, `${name.replace(/[^a-z0-9-]/gi, "_")}-${mode}.tex`);
 
-    fs.writeFileSync(file, `\\documentclass[border=4pt]{standalone}\n${preamble}\n\\begin{document}\n${code}\n\\end{document}\n`);
+    fs.writeFileSync(file, wrapTikzInStandaloneDocument(code));
     count += 1;
 
     try {

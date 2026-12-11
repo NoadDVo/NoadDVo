@@ -15,6 +15,9 @@ import type { TikzExportContext } from "./TikzTypes";
 
 export const RIGHT_ANGLE_SIZE_MM = 2.5;
 export const ANGLE_RADIUS_MM = 4;
+/** The two halves of a bisected angle: arcs at different radii, as on the canvas. */
+export const BISECTOR_INNER_MM = 3;
+export const BISECTOR_OUTER_MM = 4;
 const ARC_STEP_MM = 0.7;
 
 function pointOf(id: string, context: TikzExportContext): PointObject | null {
@@ -96,7 +99,32 @@ export type AngleMarkOptions = {
   readonly fillOpacity?: number;
   /** false: label only (e.g. a named right angle already marked by its square). */
   readonly drawArc?: boolean;
+  /** Radial strokes across the arc (1–3), the usual mark for the two equal halves of a bisected angle. */
+  readonly ticks?: number;
 };
+
+/**
+ * 1–3 short radial strokes across an arc of radius `radiusMm` centred on the
+ * vertex, around the direction `midDeg`: \draw (A) ++(30:3.2mm) -- ++(30:1.6mm);
+ */
+function emitArcTicks(context: TikzExportContext, vertex: string, midDeg: number, radiusMm: number, count: number, color: string | null): void {
+  const ticks = Math.max(1, Math.min(3, count));
+  const stepDeg = (0.7 / radiusMm) * (180 / Math.PI); // ~0.7 mm apart along the arc
+  const inner = mm(radiusMm - 0.8);
+  const length = mm(1.6);
+  const strokes: string[] = [];
+
+  for (let index = 0; index < ticks; index += 1) {
+    const angle = formatNumber(midDeg + (index - (ticks - 1) / 2) * stepDeg, 1);
+    strokes.push(`${vertex} ++(${angle}:${inner}) -- ++(${angle}:${length})`);
+  }
+
+  context.scene.sections.marks.push(`\\draw${color ? `[${color}]` : ""} ${strokes.join(" ")};`);
+}
+
+function directionDeg(from: Point2D, to: Point2D): number {
+  return (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
+}
 
 /**
  * Arc(s) marking the (non-reflex) angle a–vertex–b. `angle` pics always run
@@ -147,12 +175,23 @@ export function emitAngleArcs(
 
     options.push(`angle radius=${mm(radius + index * ARC_STEP_MM)}`);
 
+
     if (index === 0 && markOptions.label) {
       context.libraries.add("quotes");
       options.push(`"$${markOptions.label}$"`, "angle eccentricity=1.6");
     }
 
     context.scene.sections.marks.push(`\\pic[${options.join(", ")}] {angle=${a}--${v}--${b}};`);
+  }
+
+  if (markOptions.ticks && markOptions.drawArc !== false) {
+    // Middle of the interior arc: the pic runs counter-clockwise from the first ray.
+    const first = cross(pv, pa, pb) < 0 ? pb : pa;
+    const last = first === pa ? pb : pa;
+    let sweep = directionDeg(pv, last) - directionDeg(pv, first);
+    while (sweep < 0) sweep += 360;
+    while (sweep >= 360) sweep -= 360;
+    emitArcTicks(context, `(${v})`, directionDeg(pv, first) + sweep / 2, radius, markOptions.ticks, color);
   }
 }
 
@@ -233,6 +272,8 @@ export function emitArcsByDirections(
   endDeg: number,
   arcs: number,
   color?: string,
+  ticks = 0,
+  baseRadiusMm = ANGLE_RADIUS_MM,
 ): void {
   const vertex = refText(vertexId, context);
 
@@ -241,13 +282,17 @@ export function emitArcsByDirections(
   }
 
   const colorText = colorOption(color, context);
-  const options = colorText ? `[${colorText}]` : "";
 
   for (let index = 0; index < Math.max(1, Math.min(3, arcs)); index += 1) {
-    const radius = mm(ANGLE_RADIUS_MM + index * ARC_STEP_MM);
+    const radius = mm(baseRadiusMm + index * ARC_STEP_MM);
+    const options = colorText ? `[${colorText}]` : "";
     context.scene.sections.marks.push(
       `\\draw${options} ${vertex} ++(${formatNumber(startDeg, 1)}:${radius}) arc[start angle=${formatNumber(startDeg, 1)}, end angle=${formatNumber(endDeg, 1)}, radius=${radius}];`,
     );
+  }
+
+  if (ticks > 0) {
+    emitArcTicks(context, vertex, (startDeg + endDeg) / 2, baseRadiusMm, ticks, colorText);
   }
 }
 

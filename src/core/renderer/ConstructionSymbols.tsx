@@ -56,6 +56,9 @@ function RightAngleSymbol({ foot, u, v, size, color }: { foot: Point2D, u: Point
   );
 }
 
+const BISECTOR_ARC_INNER_PX = 14.5;
+const BISECTOR_ARC_OUTER_PX = 19;
+
 export function TickMarksSymbol({ center, dir, perp, size, color, count = 1 }: { center: Point2D, dir: Point2D, perp: Point2D, size: number, color: string, count?: number }) {
   const gap = 2;
   const length = size;
@@ -333,8 +336,9 @@ export function ConstructionSymbols({ line, objects, viewport, stroke }: Constru
 
         const index = getLineKindIndex(line, objects);
         const tickCount = Math.min(index, 3);
-        const r1 = size * 1.5;
-        const r2 = size * 2.0;
+        // Two radii, as in the TikZ export: 3 mm and 4 mm (0.3 / 0.4 unit at 100% zoom).
+        const r1 = BISECTOR_ARC_INNER_PX;
+        const r2 = BISECTOR_ARC_OUTER_PX;
         
         return (
           <g>
@@ -391,8 +395,9 @@ export function ConstructionSymbols({ line, objects, viewport, stroke }: Constru
 
         const index = getLineKindIndex(line, objects);
         const tickCount = Math.min(index, 3);
-        const r1 = size * 1.5;
-        const r2 = size * 2.0;
+        // Two radii, as in the TikZ export: 3 mm and 4 mm (0.3 / 0.4 unit at 100% zoom).
+        const r1 = BISECTOR_ARC_INNER_PX;
+        const r2 = BISECTOR_ARC_OUTER_PX;
         
         return (
           <g>
