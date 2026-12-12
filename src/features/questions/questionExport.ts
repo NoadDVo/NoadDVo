@@ -63,7 +63,7 @@ export function arrangeQuestions(deck: QuestionDeck, options: TexExportOptions =
 /** A complete .tex file using the ex_test package, with an answer key at the end. */
 export function deckToTex(deck: QuestionDeck, options: TexExportOptions = {}): string {
   const sources = arrangeQuestions(deck, options);
-  const body = sources.map((source) => withTikz(source.trim(), deck.figures)).join("\n\n");
+  const body = sources.map((source, index) => `% Câu ${index + 1}\n${withTikz(source.trim(), deck.figures)}`).join("\n\n");
   const libraries = requiredTikzLibraries(body);
   const key = sources.map((source, index) => `Câu ${index + 1}: ${answerKey(source)}`).join(" \\quad ");
 
@@ -91,7 +91,7 @@ export function deckToTex(deck: QuestionDeck, options: TexExportOptions = {}): s
 
 /** Only the \begin{ex}…\end{ex} blocks, to paste into the teacher's own file. */
 export function deckToExBlocks(deck: QuestionDeck): string {
-  return deck.questions.map((question) => withTikz(question.source.trim(), deck.figures)).join("\n\n");
+  return deck.questions.map((question, index) => `% Câu ${index + 1}\n${withTikz(question.source.trim(), deck.figures)}`).join("\n\n");
 }
 
 export function downloadText(content: string, filename: string): void {

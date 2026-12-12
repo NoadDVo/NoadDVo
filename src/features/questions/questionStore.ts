@@ -25,6 +25,13 @@ export type PendingFigure = {
 
 type QuestionState = QuestionDeck & {
   readonly pendingFigure: PendingFigure | null;
+  /** "one": edit the selected question; "all": the whole exam in one editor. */
+  readonly editMode: "one" | "all";
+  setEditMode: (mode: "one" | "all") => void;
+  /** Replaces every question's source (whole-exam editing); ids are kept by position. */
+  setSources: (sources: readonly string[]) => void;
+  /** Deletes a figure and its \hinhve{…} from the questions. */
+  removeFigure: (id: string) => void;
   readonly listOpen: boolean;
   setPendingFigure: (pending: PendingFigure | null) => void;
   setListOpen: (open: boolean) => void;
@@ -72,7 +79,7 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 let counter = 0;
 const newId = () => `q${Date.now().toString(36)}${(counter += 1)}`;
 
-type Saved = QuestionDeck & { listOpen?: boolean; fontSize?: number; presentFontSize?: number; presentDark?: boolean; editorHeight?: number };
+type Saved = QuestionDeck & { editMode?: "one" | "all"; listOpen?: boolean; fontSize?: number; presentFontSize?: number; presentDark?: boolean; editorHeight?: number };
 
 function load(): Saved | null {
   try {
@@ -131,6 +138,24 @@ export const useQuestionStore = create<QuestionState>((set, get) => ({
       return { questions };
     }),
   open: false,
+  editMode: saved?.editMode ?? "one",
+  setEditMode: (editMode) => set({ editMode }),
+  setSources: (sources) =>
+    set((state) => {
+      const list = sources.length > 0 ? sources : [""];
+      const questions = list.map((source, index) => ({ id: state.questions[index]?.id ?? newId(), source }));
+      const currentStill = questions.some((question) => question.id === state.currentId);
+      return { currentId: currentStill ? state.currentId : questions[0]!.id, questions };
+    }),
+  removeFigure: (id) =>
+    set((state) => {
+      const figures = { ...state.figures };
+      delete figures[id];
+      const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const centered = new RegExp(`[ \\t]*\\\\begin\\{center\\}\\s*\\\\hinhve\\{${escaped}\\}\\s*\\\\end\\{center\\}[ \\t]*\\n?`, "g");
+      const bare = new RegExp(`\\\\hinhve\\{${escaped}\\}`, "g");
+      return { figures, questions: state.questions.map((question) => ({ ...question, source: question.source.replace(centered, "").replace(bare, "") })) };
+    }),
   listOpen: saved?.listOpen ?? true,
   pendingFigure: null,
   setPendingFigure: (pendingFigure) => set({ pendingFigure }),
@@ -173,8 +198,8 @@ useQuestionStore.subscribe((state) => {
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => {
     try {
-      const { editorHeight, figures, fontSize, listOpen, presentDark, presentFontSize, questions } = state;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ editorHeight, figures, fontSize, listOpen, presentDark, presentFontSize, questions }));
+      const { editMode, editorHeight, figures, fontSize, listOpen, presentDark, presentFontSize, questions } = state;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ editMode, editorHeight, figures, fontSize, listOpen, presentDark, presentFontSize, questions }));
     } catch {
       /* storage full or blocked: the deck still lives in the project file */
     }

@@ -27,49 +27,15 @@ import { useGeometryStore } from "../../app/store/geometryStore";
 import { useIsBrutalTheme } from "../../app/store/uiStore";
 import { notify } from "../../core/dialogs/dialogService";
 import { parseQuestion, placeFigure, splitExBlocks, type FigurePlacement } from "../../core/questions/exParser";
+import { latexToHtml } from "../../core/questions/latexHtml";
 import { Button } from "../../ui/primitives";
 import { QuestionPresenter } from "./QuestionPresenter";
 import { attachCanvasFigure, startDrawing } from "./figureActions";
 import { deckToExBlocks, deckToTex, downloadText, figureFromCanvas, printDeck } from "./questionExport";
 import { answerKey, questionToHtml } from "./questionHtml";
 import { currentDeck, NEW_CHOICE_QUESTION, useQuestionStore } from "./questionStore";
-
-/* Quick inserts: § marks where the selection (or the cursor) goes. */
-type Snippet = { readonly label: ReactNode; readonly title: string; readonly text: string; readonly mono?: boolean };
-
-const QUESTION_SNIPPETS: readonly Snippet[] = [
-  { label: "\\begin{ex}…\\end{ex}", mono: true, text: "\\begin{ex}\n\t§\n\\end{ex}", title: "Khung một câu hỏi (bao quanh phần đang chọn)" },
-  { label: "\\choice{}{}{}{}", mono: true, text: "\\choice\n\t{\\True §}\n\t{}\n\t{}\n\t{}", title: "Bốn phương án A, B, C, D" },
-  { label: "\\True", mono: true, text: "\\True §", title: "Đánh dấu phương án đúng (đặt ngay sau dấu {)" },
-  { label: "\\loigiai{}", mono: true, text: "\\loigiai{\n\t§\n}", title: "Lời giải (ẩn khi trình chiếu, bấm Space để hiện)" },
-  { label: "\\choiceTF", mono: true, text: "\\choiceTF\n\t{\\True §}\n\t{}\n\t{}\n\t{}", title: "Câu đúng/sai: bốn mệnh đề a), b), c), d)" },
-  { label: "\\shortans{}", mono: true, text: "\\shortans{§}", title: "Câu trả lời ngắn: đáp số" },
-  { label: "\\immini{}{}", mono: true, text: "\\immini{§}{\n\t\n}", title: "Đề bên trái, hình bên phải" },
-];
-
-const MATH_SNIPPETS: readonly Snippet[] = [
-  { label: "$x$", text: "$§$", title: "Công thức trong dòng" },
-  { label: "$$x$$", text: "$$§$$", title: "Công thức riêng một dòng" },
-  { label: "a/b", text: "\\dfrac{§}{}", title: "Phân số \\dfrac{}{}" },
-  { label: "√", text: "\\sqrt{§}", title: "Căn bậc hai" },
-  { label: "xⁿ", text: "^{§}", title: "Số mũ" },
-  { label: "xₙ", text: "_{§}", title: "Chỉ số dưới" },
-  { label: "vectơ", text: "\\overrightarrow{§}", title: "Vectơ" },
-  { label: "∠", text: "\\widehat{§}", title: "Góc (mũ)" },
-  { label: "{ hệ", text: "\\begin{cases}\n\t§ \\\\\n\t\n\\end{cases}", title: "Hệ phương trình" },
-  { label: "°", text: "^\\circ", title: "Độ" },
-  { label: "≤", text: "\\le ", title: "Nhỏ hơn hoặc bằng" },
-  { label: "≥", text: "\\ge ", title: "Lớn hơn hoặc bằng" },
-  { label: "≠", text: "\\ne ", title: "Khác" },
-  { label: "⇒", text: "\\Rightarrow ", title: "Suy ra" },
-  { label: "∈", text: "\\in ", title: "Thuộc" },
-  { label: "⊥", text: "\\perp ", title: "Vuông góc" },
-  { label: "∥", text: "\\parallel ", title: "Song song" },
-  { label: "π", text: "\\pi ", title: "Pi" },
-  { label: "∞", text: "\\infty ", title: "Vô cực" },
-  { label: "∫", text: "\\displaystyle\\int_{§}^{} ", title: "Tích phân" },
-  { label: "lim", text: "\\lim\\limits_{x\\to §} ", title: "Giới hạn" },
-];
+import { MathKeyboardPanel } from "./MathKeyboardPanel";
+import { blockIndexAt, blockStart, deckToDocument, insideMath, numberBlocks } from "../../core/questions/deckText";
 
 const NEW_QUESTIONS: readonly { readonly label: string; readonly source: string }[] = [
   { label: "Trắc nghiệm", source: NEW_CHOICE_QUESTION },
@@ -107,8 +73,66 @@ function ComposerScreen() {
   const [pasteOpen, setPasteOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [editorOpen, setEditorOpen] = useState(true);
+  const [keysOpen, setKeysOpen] = useState(true);
+  const editMode = useQuestionStore((state) => state.editMode);
+  const reveal = showAnswers ? "solution" : "none";
 
-  const html = useMemo(() => questionToHtml(current.source, index + 1, figures, showAnswers ? "solution" : "none"), [current.source, index, figures, showAnswers]);
+  /* Whole-exam editing: one text with every \begin{ex}…\end{ex}; questions follow it. */
+  const [docText, setDocText] = useState(() => deckToDocument(questions.map((question) => question.source)));
+  const lastSynced = useRef<string>(questions.map((question) => question.source).join("\u0000"));
+  useEffect(() => {
+    // Questions changed from elsewhere (list buttons, figures…): rebuild the text.
+    const joined = questions.map((question) => question.source).join("\u0000");
+    if (joined !== lastSynced.current) {
+      lastSynced.current = joined;
+      setDocText(deckToDocument(questions.map((question) => question.source)));
+    }
+  }, [questions]);
+  const onDocChange = (text: string) => {
+    setDocText(text);
+    const sources = splitExBlocks(text);
+    lastSynced.current = sources.join("\u0000");
+    store.setSources(sources);
+    const area = editor.current;
+    if (area) {
+      const at = blockIndexAt(text, area.selectionStart);
+      const target = useQuestionStore.getState().questions[at];
+      if (target) store.select(target.id);
+    }
+  };
+
+  const value = editMode === "all" ? docText : current.source;
+  const setValue = (text: string) => (editMode === "all" ? onDocChange(text) : store.update(current.id, text));
+
+  const html = useMemo(() => (editMode === "one" ? questionToHtml(current.source, index + 1, figures, reveal) : ""), [editMode, current.source, index, figures, reveal]);
+  const allHtml = useMemo(
+    () => (editMode === "all" ? questions.map((question, position) => questionToHtml(question.source, position + 1, figures, reveal)) : []),
+    [editMode, questions, figures, reveal],
+  );
+  const previewBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (editMode !== "all") return;
+    previewBox.current?.querySelector(`[data-q="${index}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [editMode, index]);
+
+  const followCursor = () => {
+    if (editMode !== "all" || !editor.current) return;
+    const target = questions[blockIndexAt(docText, editor.current.selectionStart)];
+    if (target && target.id !== current.id) store.select(target.id);
+  };
+
+  /** Click in the list while editing the whole exam: jump to that question in the text. */
+  const jumpTo = (position: number) => {
+    store.select(questions[position]!.id);
+    const area = editor.current;
+    if (editMode !== "all" || !area) return;
+    const at = blockStart(docText, position);
+    if (at < 0) return;
+    area.focus();
+    area.setSelectionRange(at, at);
+    const line = docText.slice(0, at).split("\n").length - 1;
+    area.scrollTop = Math.max(0, line * 19.5 - 8);
+  };
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -122,14 +146,17 @@ function ComposerScreen() {
     return () => window.removeEventListener("keydown", onKey);
   }, [store, pasteOpen, exportOpen]);
 
-  const insert = (snippet: string) => {
+  const insert = (snippet: string, mathKey = false) => {
     const area = editor.current;
     if (!area) return;
-    const { selectionEnd: end, selectionStart: start, value } = area;
+    const { selectionEnd: end, selectionStart: start } = area;
+    // A math key typed outside $…$ comes wrapped in $…$ so it shows at once.
+    const space = start > 0 && !/[\s(\[{$]/.test(value[start - 1]!) ? " " : "";
+    const text = mathKey && !insideMath(value, start) ? `${space}$${snippet.includes("§") ? snippet : `${snippet}§`}$` : snippet;
     const selected = value.slice(start, end);
-    const [before, after = ""] = snippet.split("§");
+    const [before, after = ""] = text.includes("§") ? text.split("§") : [text, ""];
     const next = value.slice(0, start) + before + selected + after + value.slice(end);
-    store.update(current.id, next);
+    setValue(next);
     requestAnimationFrame(() => {
       area.focus();
       const cursor = start + before!.length + selected.length;
@@ -139,7 +166,9 @@ function ComposerScreen() {
 
   const insertFigure = (placement: FigurePlacement) => {
     setFigureMenu(false);
-    const cursor = editor.current?.selectionStart;
+    const raw = editor.current?.selectionStart;
+    // In whole-exam mode the cursor counts from the start of that question's block.
+    const cursor = raw === undefined ? undefined : editMode === "all" ? raw - Math.max(0, blockStart(docText, index)) : raw;
     if (!attachCanvasFigure(current.id, placement, cursor)) {
       // Nothing drawn yet: go to the canvas, the bar there brings the figure back.
       startDrawing({ placement, questionId: current.id, ...(cursor !== undefined ? { cursor } : {}) });
@@ -195,7 +224,7 @@ function ComposerScreen() {
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex shrink-0 items-center gap-2 px-3 pt-2 text-[12px] text-arctic-muted sm:px-6">
             <span className="whitespace-nowrap">
-              Câu {index + 1}/{questions.length}
+              {editMode === "all" ? `Cả đề · ${questions.length} câu · đang ở câu ${index + 1}` : `Câu ${index + 1}/${questions.length}`}
               <span className="hidden sm:inline"> · {kindName(current.source)}</span>
             </span>
             <div className="ml-auto flex items-center gap-1.5">
@@ -211,7 +240,21 @@ function ComposerScreen() {
             </div>
           </div>
           <div className="min-h-0 flex-1 overflow-auto px-3 py-3 sm:px-8 sm:py-5">
-            <div className="ndv-q mx-auto max-w-[1400px]" dangerouslySetInnerHTML={{ __html: html }} style={{ fontSize }} />
+            {editMode === "one" ? (
+              <div className="ndv-q mx-auto max-w-[1400px]" dangerouslySetInnerHTML={{ __html: html }} style={{ fontSize }} />
+            ) : (
+              <div className="mx-auto flex max-w-[1400px] flex-col gap-[0.8em]" ref={previewBox} style={{ fontSize }}>
+                {allHtml.map((questionHtml, position) => (
+                  <div
+                    className={clsx("ndv-q cursor-pointer rounded-[0.4em] px-[0.4em] py-[0.2em] transition-colors", position === index ? "bg-arctic-primary/10 ring-2 ring-arctic-primary/50" : "hover:bg-arctic-raised/60")}
+                    dangerouslySetInnerHTML={{ __html: questionHtml }}
+                    data-q={position}
+                    key={questions[position]!.id}
+                    onClick={() => jumpTo(position)}
+                  />
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Small LaTeX editor */}
@@ -221,22 +264,32 @@ function ComposerScreen() {
               <button className={clsx(chip, "font-bold")} onClick={() => setEditorOpen(!editorOpen)} title="Thu gọn/mở khung gõ LaTeX" type="button">
                 {editorOpen ? "▾ LaTeX" : "▸ LaTeX"}
               </button>
-              {QUESTION_SNIPPETS.map((snippet) => (
-                <button className={clsx(chip, snippet.mono && "font-mono")} key={snippet.text} onClick={() => insert(snippet.text)} title={snippet.title} type="button">
-                  {snippet.label}
-                </button>
-              ))}
+              <span className={clsx("inline-flex shrink-0 overflow-hidden", isBrutal ? "border-[1.5px] border-arctic-border" : "rounded-control border border-arctic-border/60")} role="group">
+                {(["one", "all"] as const).map((mode) => (
+                  <button
+                    aria-pressed={editMode === mode}
+                    className={clsx("h-[26px] px-2.5 text-[12px]", editMode === mode ? (isBrutal ? "bg-arctic-primary font-bold" : "bg-arctic-strong text-arctic-strong-text") : "bg-arctic-surface hover:bg-arctic-raised")}
+                    key={mode}
+                    onClick={() => {
+                      if (mode === "all") setDocText(deckToDocument(useQuestionStore.getState().questions.map((question) => question.source)));
+                      store.setEditMode(mode);
+                    }}
+                    title={mode === "one" ? "Soạn từng câu (chọn câu ở danh sách)" : "Soạn cả đề trong một khung: nhiều \\begin{ex}…\\end{ex}, có % Câu k"}
+                    type="button"
+                  >
+                    {mode === "one" ? "Từng câu" : "Cả đề"}
+                  </button>
+                ))}
+              </span>
               <span className="relative shrink-0">
                 <button aria-expanded={figureMenu} className={clsx(chip, "inline-flex items-center gap-1 !bg-arctic-primary/70")} onClick={() => setFigureMenu(!figureMenu)} title="Đưa hình vẽ vào câu hỏi" type="button">
                   <ImageIcon size={13} /> Chèn hình ▾
                 </button>
               </span>
-              <span className="mx-1 h-5 w-px shrink-0 bg-arctic-border/50" />
-              {MATH_SNIPPETS.map((snippet) => (
-                <button className={chip} key={snippet.text} onClick={() => insert(snippet.text)} title={`${snippet.title}: ${snippet.text.replace("§", "")}`} type="button">
-                  {snippet.label}
-                </button>
-              ))}
+              <button aria-pressed={keysOpen} className={clsx(chip, "inline-flex items-center gap-1", keysOpen && "!bg-arctic-raised font-bold")} onClick={() => setKeysOpen(!keysOpen)} title="Ẩn/hiện bàn phím toán" type="button">
+                ∑ Bàn phím toán {keysOpen ? "▾" : "▸"}
+              </button>
+              <span className="ml-auto hidden shrink-0 pl-2 text-[11px] text-arctic-muted md:inline">Phím toán tự thêm $…$ khi con trỏ đang ở ngoài công thức</span>
             </div>
             {figureMenu ? (
               <div className={clsx("mx-2 mb-1.5 grid gap-1 p-1.5 text-[12px] sm:grid-cols-2", isBrutal ? "border-[1.5px] border-arctic-border bg-arctic-surface" : "rounded-control border border-arctic-border/60 bg-arctic-raised")} role="menu">
@@ -254,11 +307,20 @@ function ComposerScreen() {
                 </MenuItem>
               </div>
             ) : null}
+            {keysOpen ? <MathKeyboardPanel onKey={(key) => insert(key.tex, !key.raw)} /> : null}
             {editorOpen ? (
               <textarea
-                aria-label="Mã LaTeX của câu hỏi"
+                aria-label={editMode === "all" ? "Mã LaTeX của cả đề" : "Mã LaTeX của câu hỏi"}
                 className="block w-full resize-none border-0 bg-arctic-background/60 px-3 py-2 font-mono text-[13px] leading-[1.5] text-arctic-text outline-none"
-                onChange={(event) => store.update(current.id, event.target.value)}
+                onBlur={() => {
+                  if (editMode === "all") {
+                    const numbered = numberBlocks(docText);
+                    if (numbered !== docText) setDocText(numbered);
+                  }
+                }}
+                onChange={(event) => setValue(event.target.value)}
+                onClick={followCursor}
+                onKeyUp={followCursor}
                 onKeyDown={(event) => {
                   if (event.key === "Tab") {
                     event.preventDefault();
@@ -268,7 +330,7 @@ function ComposerScreen() {
                 ref={editor}
                 spellCheck={false}
                 style={{ height: editorHeight }}
-                value={current.source}
+                value={value}
               />
             ) : null}
           </div>
@@ -296,10 +358,11 @@ function ComposerScreen() {
                           : "border-arctic-border/60 bg-arctic-raised text-arctic-text ring-2 ring-arctic-border/40"
                         : "border-transparent hover:bg-arctic-raised",
                     )}
-                    onClick={() => store.select(question.id)}
+                    onClick={() => jumpTo(position)}
                     type="button"
                   >
-                    <span className="font-bold">Câu {position + 1}</span> <span className="opacity-70">· {kindName(question.source)}{keyText(question.source)}</span>
+                    <span className="font-bold">Câu {position + 1}</span> <span className="opacity-70">· {kindName(question.source)}</span>
+                    {keyText(question.source) ? <span className="ndv-q opacity-70" dangerouslySetInnerHTML={{ __html: ` · ${latexToHtml(keyText(question.source))}` }} /> : null}
                     <span className="block truncate opacity-70">{preview(question.source)}</span>
                   </button>
                 </li>
@@ -356,7 +419,7 @@ function FigureShelf() {
     <div className="max-h-[34%] overflow-y-auto border-t border-arctic-border/40 p-2">
       <div className="mb-1 text-[12px] font-bold">Hình đã chèn</div>
       {list.map((figure) => (
-        <div className="mb-1.5 flex items-center gap-2 text-[11px]" key={figure.id}>
+        <div className="mb-1.5 flex items-center gap-1 text-[11px]" key={figure.id}>
           <span className="ndv-q flex h-10 w-14 shrink-0 items-center justify-center overflow-hidden rounded bg-white text-black [&_svg]:max-h-10 [&_svg]:max-w-14" dangerouslySetInnerHTML={{ __html: figure.svg }} />
           <span className="font-mono font-bold">{figure.id}</span>
           <button
@@ -395,6 +458,22 @@ function FigureShelf() {
             type="button"
           >
             <RefreshCw size={11} /> Cập nhật
+          </button>
+          <button
+            aria-label={`Xóa hình ${figure.id}`}
+            className="rounded-control p-1 text-arctic-muted hover:bg-red-500/15 hover:text-red-600"
+            onClick={() => {
+              const state = useQuestionStore.getState();
+              const used = state.questions.map((question, position) => (question.source.includes(`\\hinhve{${figure.id}}`) ? position + 1 : 0)).filter(Boolean);
+              const message = used.length > 0 ? `Hình ${figure.id} đang dùng ở câu ${used.join(", ")}. Xóa hình và bỏ nó khỏi các câu đó?` : `Xóa hình ${figure.id}?`;
+              if (!window.confirm(message)) return;
+              state.removeFigure(figure.id);
+              notify(`Đã xóa hình ${figure.id}.`, "success");
+            }}
+            title="Xóa hình này"
+            type="button"
+          >
+            <Trash2 size={13} />
           </button>
         </div>
       ))}
@@ -518,8 +597,7 @@ function MenuItem({ onClick, title, children }: { readonly onClick: () => void; 
 }
 
 function keyText(source: string): string {
-  if (parseQuestion(source).kind === "essay") return "";
-  return ` · ${answerKey(source).replace(/\$/g, "")}`;
+  return parseQuestion(source).kind === "essay" ? "" : answerKey(source);
 }
 
 function kindName(source: string): string {
@@ -529,7 +607,8 @@ function kindName(source: string): string {
 function preview(source: string): string {
   return (
     parseQuestion(source)
-      .body.replace(/\$[^$]*\$/g, "…")
+      .body.replace(/\\(begin|end)\{[^}]*\}|\\hinhve\{[^}]*\}/g, " ")
+      .replace(/\$[^$]*\$/g, "…")
       .replace(/\\[A-Za-z]+/g, "")
       .replace(/[{}]/g, "")
       .replace(/\s+/g, " ")

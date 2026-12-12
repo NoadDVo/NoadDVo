@@ -3,6 +3,8 @@ import { parseQuestion, placeFigure, reorderOptions, splitExBlocks } from "../..
 import { latexToHtml } from "../../core/questions/latexHtml";
 import { answerKey, optionColumns, questionToHtml } from "../../features/questions/questionHtml";
 import { arrangeQuestions, deckToTex } from "../../features/questions/questionExport";
+import { blockIndexAt, deckToDocument, insideMath, numberBlocks } from "../../core/questions/deckText";
+import { useQuestionStore } from "../../features/questions/questionStore";
 
 const CHOICE = String.raw`\begin{ex}%[Đề KT 15']
 	Cho tam giác $ABC$ vuông tại $A$, $AB=3$, $AC=4$. Độ dài $BC$ là
@@ -77,4 +79,20 @@ export function runQuestionTests(): void {
   const centered = placeFigure(CHOICE, "H9", "center");
   assert(parseQuestion(centered).body.includes("\\hinhve{H9}"), "centered figure goes into the statement");
   assert(parseQuestion(placeFigure(CHOICE, "H5", "cursor", CHOICE.length)).body.includes("H5"), "a cursor after \\end{ex} falls back to the statement");
+
+  // Whole-exam text: numbered "% Câu k", cursor → question, math detection for the keyboard.
+  const doc = deckToDocument([CHOICE, "\\begin{ex} Hai \\end{ex}"]);
+  assert(doc.startsWith("% Câu 1\n\\begin{ex}") && doc.includes("% Câu 2\n\\begin{ex} Hai"), "numbered whole-exam text");
+  assertEqual(splitExBlocks(doc).length, 2, "the numbered text splits back into two questions");
+  assertEqual(blockIndexAt(doc, doc.indexOf("Hai")), 1, "cursor in the second block");
+  assert(numberBlocks("% Câu 9\n\\begin{ex}a\\end{ex}").startsWith("% Câu 1"), "renumbering");
+  assert(insideMath("Cho $x+", 6) && !insideMath("Cho $x$ và ", 10), "inside / outside $…$");
+  assert(deckToTex({ figures: {}, questions: [{ id: "a", source: CHOICE }] }).includes("% Câu 1\n\\begin{ex}"), ".tex marks each question with % Câu k");
+
+  // Deleting a figure removes it from the questions that used it.
+  const qs = useQuestionStore.getState();
+  qs.loadDeck({ figures: { H1: { id: "H1", objects: {}, svg: "", tikz: "" } }, questions: [{ id: "x", source: "\\begin{ex} A\n\t\\begin{center}\\hinhve{H1}\\end{center}\n\t\\immini{B}{\\hinhve{H1}} \\end{ex}" }] });
+  useQuestionStore.getState().removeFigure("H1");
+  const after = useQuestionStore.getState();
+  assert(!after.figures.H1 && !after.questions[0]!.source.includes("hinhve") && !after.questions[0]!.source.includes("center"), "figure and its references removed");
 }
