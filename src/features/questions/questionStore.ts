@@ -12,7 +12,12 @@ export type QuestionFigure = {
   readonly svg: string;
   readonly tikz: string;
   readonly objects: GeometryObjectRecord;
+  /** Size factor chosen in the exam (1 = default); used by the preview, .tex and Word. */
+  readonly scale?: number;
 };
+
+export const FIGURE_SCALE_MIN = 0.4;
+export const FIGURE_SCALE_MAX = 2.5;
 
 export type QuestionDeck = { readonly questions: readonly QuestionItem[]; readonly figures: Readonly<Record<string, QuestionFigure>> };
 
@@ -22,6 +27,8 @@ export type PendingFigure = {
   readonly placement: "side" | "center" | "cursor";
   readonly cursor?: number;
   readonly figureId?: string;
+  /** The drawing that was on the canvas before a figure was opened; put back on return. */
+  readonly previousObjects?: GeometryObjectRecord;
 };
 
 type QuestionState = QuestionDeck & {
@@ -33,6 +40,7 @@ type QuestionState = QuestionDeck & {
   setSources: (sources: readonly string[]) => void;
   /** Deletes a figure and its \hinhve{…} from the questions. */
   removeFigure: (id: string) => void;
+  setFigureScale: (id: string, scale: number) => void;
   readonly listOpen: boolean;
   readonly keysOpen: boolean;
   setKeysOpen: (open: boolean) => void;
@@ -181,13 +189,25 @@ export const useQuestionStore = create<QuestionState>((set, get) => ({
     let unique = figureId;
     let n = Object.keys(get().figures).length + 1;
     while (!id && get().figures[unique]) unique = `H${(n += 1)}`;
-    set((state) => ({ figures: { ...state.figures, [unique]: { ...figure, id: unique } } }));
+    // Updating a figure keeps the size chosen for it in the exam.
+    set((state) => {
+      const scale = state.figures[unique]?.scale;
+      return { figures: { ...state.figures, [unique]: { ...figure, ...(scale === undefined ? {} : { scale }), id: unique } } };
+    });
     return unique;
   },
   select: (id) => set({ currentId: id }),
   setEditorHeight: (height) => set({ editorHeight: clamp(height, 96, 560) }),
   setFontSize: (size) => set({ fontSize: clamp(size, 14, 80) }),
-  setOpen: (open) => set({ open }),
+  // Opening the composer (N logo, Esc…) ends any figure drawing/viewing on the canvas.
+  setOpen: (open) => set(open ? { open, pendingFigure: null } : { open }),
+  setFigureScale: (id, scale) =>
+    set((state) => {
+      const figure = state.figures[id];
+      if (!figure) return {};
+      const next = Math.round(Math.min(FIGURE_SCALE_MAX, Math.max(FIGURE_SCALE_MIN, scale)) * 100) / 100;
+      return { figures: { ...state.figures, [id]: { ...figure, scale: next } } };
+    }),
   setPresentFontSize: (size) => set({ presentFontSize: clamp(size, 18, 120) }),
   setPresenting: (presenting) => set({ presenting }),
   setShowAnswers: (showAnswers) => set({ showAnswers }),

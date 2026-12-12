@@ -13,9 +13,39 @@ export function optionColumns(question: ParsedQuestion): number {
 }
 
 /** One question as HTML (number, statement, options, answer, solution). */
-export function questionToHtml(source: string, number: number, figures: Readonly<Record<string, QuestionFigure>>, reveal: RevealLevel): string {
+/** A figure's SVG at its chosen size; with `tools`, the zoom / open-on-canvas buttons of the editor preview. */
+export function figureHtml(figure: QuestionFigure, tools = false): string {
+  const scale = figure.scale ?? 1;
+  // Scale the picture's own size (width/height of the <svg> tag) and its em-based cap (--fig-scale).
+  const svg = figure.svg.replace(/<svg\b[^>]*>/, (tag) =>
+    tag
+      .replace(/^<svg /, `<svg style="--fig-scale:${scale}" `)
+      .replace(/\s(width|height)="([\d.]+)"/g, (_m, name: string, value: string) => ` ${name}="${Math.round(Number(value) * scale * 10) / 10}"`),
+  );
+  if (!tools) return svg;
+  return (
+    svg +
+    `<span class="ndv-fig-tools" contenteditable="false">` +
+    `<button data-fig-act="out" title="Thu nhỏ hình" type="button">−</button>` +
+    `<span class="ndv-fig-size">${Math.round(scale * 100)}%</span>` +
+    `<button data-fig-act="in" title="Phóng to hình" type="button">+</button>` +
+    `<button data-fig-act="open" title="Mở hình này bên khung vẽ để quan sát, xong bấm Quay về đề" type="button">Xem bên khung vẽ</button>` +
+    `</span>`
+  );
+}
+
+export function questionToHtml(
+  source: string,
+  number: number,
+  figures: Readonly<Record<string, QuestionFigure>>,
+  reveal: RevealLevel,
+  options: { readonly figureTools?: boolean } = {},
+): string {
   const question = parseQuestion(source);
-  const resolve = (id: string) => figures[id]?.svg ?? null;
+  const resolve = (id: string) => {
+    const figure = figures[id];
+    return figure ? figureHtml(figure, options.figureTools) : null;
+  };
   const tex = (text: string) => latexToHtml(text, resolve);
   const showAnswer = reveal !== "none";
   let html = `<div class="ndv-q-body"><b class="ndv-q-number">Câu ${number}.</b> ${tex(question.body)}</div>`;

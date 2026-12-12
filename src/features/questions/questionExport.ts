@@ -17,11 +17,20 @@ export function figureFromCanvas(): Omit<QuestionFigure, "id"> | null {
   return { objects, svg, tikz: generateTikz(objects, useUiStore.getState().tikzMode).code.trim() };
 }
 
+/** Applies the size chosen in the exam: scale=… on the (first) tikzpicture; labels keep their size. */
+export function scaleTikz(tikz: string, scale: number | undefined): string {
+  if (scale === undefined || Math.abs(scale - 1) < 0.005) return tikz;
+  const value = String(Math.round(scale * 100) / 100);
+  return tikz.replace(/\\begin\{tikzpicture\}(\s*\[)?/, (_match, open?: string) =>
+    open ? `\\begin{tikzpicture}[scale=${value}, ` : `\\begin{tikzpicture}[scale=${value}]`,
+  );
+}
+
 /** Replaces \hinhve{H1} with the figure's TikZ, so the .tex compiles anywhere. */
 function withTikz(source: string, figures: QuestionDeck["figures"]): string {
   return source.replace(/\\hinhve\{([^}]*)\}/g, (_match, id: string) => {
     const figure = figures[id.trim()];
-    return figure ? `\n${figure.tikz}\n` : `% (thiếu hình ${id})`;
+    return figure ? `\n${scaleTikz(figure.tikz, figure.scale)}\n` : `% (thiếu hình ${id})`;
   });
 }
 

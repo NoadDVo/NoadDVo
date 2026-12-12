@@ -142,7 +142,7 @@ class DocBuilder {
   private readonly figureRel = new Map<string, { rId: string; image: FigureImage }>();
   private drawingId = 0;
 
-  constructor(private readonly images: ReadonlyMap<string, FigureImage>) {}
+  constructor(private readonly images: ReadonlyMap<string, FigureImage & { readonly scale?: number }>) {}
 
   private picture(id: string, maxWidthPx: number): string {
     const image = this.images.get(id);
@@ -156,8 +156,10 @@ class DocBuilder {
       rel = { image, rId };
       this.figureRel.set(id, rel);
     }
-    // Every figure at the same printed size (it is rasterised at high resolution).
-    const scale = maxWidthPx / rel.image.width;
+    // Every figure at the same printed size (it is rasterised at high resolution), times the
+    // size chosen in the exam, never wider than the text column (≈ 640 px).
+    const target = Math.min(maxWidthPx * (image.scale ?? 1), TEXT_WIDTH / 15);
+    const scale = target / rel.image.width;
     const cx = Math.round(rel.image.width * scale * EMU_PER_PX);
     const cy = Math.round(rel.image.height * scale * EMU_PER_PX);
     this.drawingId += 1;
@@ -278,11 +280,11 @@ export async function deckToDocx(deck: QuestionDeck, options: DocxOptions, raste
   const sources = arrangeQuestions(deck, options);
   const used = new Set<string>();
   sources.forEach((source) => source.replace(/\\hinhve\{([^}]*)\}/g, (_match, id: string) => (used.add(id.trim()), "")));
-  const images = new Map<string, FigureImage>();
+  const images = new Map<string, FigureImage & { readonly scale?: number }>();
   for (const id of used) {
     const figure = deck.figures[id];
     const image = figure ? await rasterize(figure.svg) : null;
-    if (image) images.set(id, image);
+    if (image) images.set(id, figure?.scale === undefined ? image : { ...image, scale: figure.scale });
   }
 
   const builder = new DocBuilder(images);

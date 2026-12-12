@@ -2,7 +2,7 @@ import { clsx } from "clsx";
 import { ImageIcon, X } from "lucide-react";
 
 import { useIsBrutalTheme } from "../../app/store/uiStore";
-import { finishDrawing } from "./figureActions";
+import { finishDrawing, returnToExam } from "./figureActions";
 import { useQuestionStore } from "./questionStore";
 
 /** Shown on the canvas while the teacher draws a figure for a question. */
@@ -30,13 +30,18 @@ export function FigurePendingBar() {
       >
         <ImageIcon size={15} />
         <span>
-          <b>{pending.figureId ? `Đang sửa hình ${pending.figureId}` : `Vẽ hình cho Câu ${number}`}</b>
-          <span className="text-arctic-muted"> — vẽ (hoặc chọn Hình mẫu), xong bấm:</span>
+          <b>{pending.figureId ? `Đang xem hình ${pending.figureId}` : `Vẽ hình cho Câu ${number}`}</b>
+          <span className="text-arctic-muted">{pending.figureId ? " — có thể sửa trực tiếp; xong bấm:" : " — vẽ (hoặc chọn Hình mẫu), xong bấm:"}</span>
         </span>
         {pending.figureId ? (
-          <button className={button} onClick={() => finishDrawing()} type="button">
-            Xong — cập nhật hình
-          </button>
+          <>
+            <button className={button} onClick={returnToExam} title="Quay lại đề, giữ nguyên hình như cũ" type="button">
+              Quay về đề
+            </button>
+            <button className={button} onClick={() => finishDrawing()} title="Lưu những gì vừa sửa vào hình trong đề" type="button">
+              Lưu thay đổi vào hình
+            </button>
+          </>
         ) : (
           <>
             <button className={button} onClick={() => finishDrawing("side")} title="\immini{đề}{hình}" type="button">
@@ -47,18 +52,17 @@ export function FigurePendingBar() {
             </button>
           </>
         )}
-        <button
-          aria-label="Hủy, quay lại soạn câu hỏi"
-          className="inline-flex h-8 items-center gap-1 px-2 text-[12px] text-arctic-muted hover:text-arctic-text"
-          onClick={() => {
-            useQuestionStore.getState().setPendingFigure(null);
-            useQuestionStore.getState().setOpen(true);
-          }}
-          title="Hủy, quay lại soạn câu hỏi"
-          type="button"
-        >
-          <X size={14} /> Hủy
-        </button>
+        {pending.figureId ? null : (
+          <button
+            aria-label="Hủy, quay lại soạn câu hỏi"
+            className="inline-flex h-8 items-center gap-1 px-2 text-[12px] text-arctic-muted hover:text-arctic-text"
+            onClick={returnToExam}
+            title="Hủy, quay lại soạn câu hỏi"
+            type="button"
+          >
+            <X size={14} /> Hủy
+          </button>
+        )}
       </div>
     </div>
   );

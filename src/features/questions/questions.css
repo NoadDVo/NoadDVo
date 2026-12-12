@@ -59,15 +59,80 @@
   max-width: 100%;
   vertical-align: middle;
 }
+/* --fig-scale is the size chosen with the − / + buttons (set on the <svg> itself). */
 .ndv-q .ndv-figure svg {
   height: auto;
-  max-height: 11em;
+  max-height: calc(11em * var(--fig-scale, 1));
   max-width: 100%;
   width: auto;
 }
 .ndv-q .ndv-center .ndv-figure svg,
 .ndv-q .ndv-q-body > .ndv-figure svg {
-  max-height: 13em;
+  max-height: calc(13em * var(--fig-scale, 1));
+}
+
+/* Editor preview only: zoom buttons and "open on canvas", shown on hover (always on touch screens). */
+.ndv-q .ndv-figure:has(.ndv-fig-tools) {
+  border-radius: 6px;
+  cursor: zoom-in;
+  position: relative;
+}
+.ndv-q .ndv-figure:has(.ndv-fig-tools):hover {
+  outline: 2px dashed rgb(var(--color-active, 37 99 235) / 0.55);
+  outline-offset: 3px;
+}
+.ndv-q .ndv-fig-tools {
+  align-items: center;
+  background: rgb(var(--color-surface, 255 255 255));
+  border: 1px solid rgb(var(--color-border, 0 0 0) / 0.5);
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+  color: rgb(var(--color-text, 0 0 0));
+  cursor: default;
+  display: flex;
+  font: 600 12px/1 system-ui, sans-serif;
+  gap: 2px;
+  left: 50%;
+  opacity: 0;
+  padding: 3px;
+  pointer-events: none;
+  position: absolute;
+  top: 4px;
+  transform: translateX(-50%);
+  transition: opacity 0.15s;
+  white-space: nowrap;
+  z-index: 2;
+}
+.ndv-q .ndv-figure:hover .ndv-fig-tools,
+.ndv-q .ndv-fig-tools:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (hover: none) {
+  .ndv-q .ndv-fig-tools {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.ndv-q .ndv-fig-tools button {
+  background: transparent;
+  border-radius: 5px;
+  cursor: pointer;
+  min-width: 24px;
+  padding: 5px 7px;
+}
+.ndv-q .ndv-fig-tools button:hover {
+  background: rgb(var(--color-raised, 230 230 230));
+}
+.ndv-q .ndv-fig-tools button[data-fig-act="open"] {
+  border-left: 1px solid rgb(var(--color-border, 0 0 0) / 0.3);
+  border-radius: 0 5px 5px 0;
+  margin-left: 2px;
+}
+.ndv-q .ndv-fig-size {
+  min-width: 36px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 .ndv-q .ndv-figure-missing {
   border: 1px dashed currentColor;

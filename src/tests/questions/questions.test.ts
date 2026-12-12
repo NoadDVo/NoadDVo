@@ -2,7 +2,7 @@ import { assert, assertEqual } from "../assert";
 import { exLayoutForTex, parseQuestion, placeFigure, reorderOptions, splitExBlocks } from "../../core/questions/exParser";
 import { latexToHtml } from "../../core/questions/latexHtml";
 import { answerKey, optionColumns, questionToHtml } from "../../features/questions/questionHtml";
-import { arrangeQuestions, deckToTex } from "../../features/questions/questionExport";
+import { arrangeQuestions, deckToTex, scaleTikz } from "../../features/questions/questionExport";
 import { blockIndexAt, deckToDocument, insideMath, numberBlocks } from "../../core/questions/deckText";
 import { useQuestionStore } from "../../features/questions/questionStore";
 import { deckToDocx, texToOmml } from "../../features/questions/questionDocx";
@@ -56,6 +56,18 @@ export async function runQuestionDocxTests(): Promise<void> {
   const xml = await zip.file("word/document.xml")!.async("string");
   assert(xml.includes("<m:oMath") && xml.includes("<wp:inline") && xml.includes("MÃ ĐỀ 101") && xml.includes("ĐÁP ÁN"), "docx has equations, the figure, code and key");
   assert(zip.file("word/media/image1.png") !== null, "figure image stored");
+
+  // The size chosen in the exam reaches Word: twice the scale → twice the picture width.
+  const centered = (scale?: number) => ({ figures: { H1: { id: "H1", objects: {}, svg: "<svg/>", tikz: "", ...(scale ? { scale } : {}) } }, questions: [{ id: "c", source: String.raw`\begin{ex} Hình. \begin{center}\hinhve{H1}\end{center} \end{ex}` }] });
+  const widthOf = async (scale?: number) => {
+    const out = await deckToDocx(centered(scale), { reveal: "none" }, async () => ({ data: new Uint8Array([137, 80, 78, 71]), height: 10, width: 10 }));
+    const doc = await (await JSZip.loadAsync(out)).file("word/document.xml")!.async("string");
+    return Number(/<wp:extent cx="(\d+)"/.exec(doc)?.[1]);
+  };
+  const normal = await widthOf();
+  const half = await widthOf(0.5);
+  assert(normal > 0 && Math.abs(half - normal / 2) < 2, "Word figure width follows the chosen scale");
+  assert((await widthOf(2.5)) <= Math.round((9638 / 15) * 9525), "a big scale never exceeds the text width");
 }
 
 export function runQuestionTests(): void {
@@ -151,6 +163,29 @@ export function runQuestionTests(): void {
   useQuestionStore.getState().removeFigure("H1");
   const after = useQuestionStore.getState();
   assert(!after.figures.H1 && !after.questions[0]!.source.includes("hinhve") && !after.questions[0]!.source.includes("center"), "figure and its references removed");
+
+  // Figure size: − / + in the preview, kept when the figure is updated, clamped, used by .tex.
+  const fig = { objects: {}, svg: '<svg class="ndv-figure-svg" viewBox="0 0 10 10"></svg>', tikz: "\\begin{tikzpicture}[line join=round]\n\\draw (0,0)--(1,1);\n\\end{tikzpicture}" };
+  const store = useQuestionStore.getState();
+  store.loadDeck({ figures: {}, questions: [{ id: "s", source: "\\begin{ex} Hình \\hinhve{H1} \\end{ex}" }] });
+  const figId = useQuestionStore.getState().saveFigure(fig);
+  useQuestionStore.getState().setFigureScale(figId, 1.3);
+  assertEqual(useQuestionStore.getState().figures[figId]!.scale, 1.3, "figure scale stored");
+  useQuestionStore.getState().saveFigure(fig, figId);
+  assertEqual(useQuestionStore.getState().figures[figId]!.scale, 1.3, "updating the figure keeps its size");
+  useQuestionStore.getState().setFigureScale(figId, 9);
+  assertEqual(useQuestionStore.getState().figures[figId]!.scale, 2.5, "scale is capped");
+  useQuestionStore.getState().setFigureScale(figId, 0.2);
+  assertEqual(useQuestionStore.getState().figures[figId]!.scale, 0.4, "scale has a minimum");
+  const figures = useQuestionStore.getState().figures;
+  const editorHtml = questionToHtml(useQuestionStore.getState().questions[0]!.source, 1, figures, "none", { figureTools: true });
+  assert(editorHtml.includes(`data-figure="${figId}"`) && editorHtml.includes("--fig-scale:0.4") && editorHtml.includes('data-fig-act="open"') && editorHtml.includes("40%"), "editor preview: sized figure with zoom / open buttons");
+  const presentHtml = questionToHtml(useQuestionStore.getState().questions[0]!.source, 1, figures, "none");
+  assert(presentHtml.includes("--fig-scale:0.4") && !presentHtml.includes("ndv-fig-tools"), "presenter: sized figure, no buttons");
+  assert(scaleTikz(fig.tikz, 0.4).startsWith("\\begin{tikzpicture}[scale=0.4, line join=round]"), ".tex: scale added to the tikzpicture options");
+  assertEqual(scaleTikz("\\begin{tikzpicture}\n\\end{tikzpicture}", 1.5), "\\begin{tikzpicture}[scale=1.5]\n\\end{tikzpicture}", ".tex: scale on a tikzpicture without options");
+  assertEqual(scaleTikz(fig.tikz, 1), fig.tikz, ".tex: unchanged at 100%");
+  assert(deckToTex({ figures, questions: useQuestionStore.getState().questions }).includes("[scale=0.4, "), "deck .tex uses the figure size");
 }
 
 export function runLatexTypingTests(): void {

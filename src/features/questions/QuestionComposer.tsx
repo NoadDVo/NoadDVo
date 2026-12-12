@@ -25,14 +25,13 @@ import { flushSync } from "react-dom";
 import "katex/dist/katex.min.css";
 import "./questions.css";
 
-import { useGeometryStore } from "../../app/store/geometryStore";
 import { useIsBrutalTheme } from "../../app/store/uiStore";
 import { notify } from "../../core/dialogs/dialogService";
 import { parseQuestion, placeFigure, splitExBlocks, type FigurePlacement } from "../../core/questions/exParser";
 import { latexToHtml } from "../../core/questions/latexHtml";
 import { Button } from "../../ui/primitives";
 import { QuestionPresenter } from "./QuestionPresenter";
-import { attachCanvasFigure, startDrawing } from "./figureActions";
+import { attachCanvasFigure, openFigureOnCanvas, startDrawing } from "./figureActions";
 import { deckToExBlocks, deckToTex, downloadText, figureFromCanvas, printDeck } from "./questionExport";
 import { deckToDocx, rasterizeInBrowser } from "./questionDocx";
 import { answerKey, questionToHtml } from "./questionHtml";
@@ -113,12 +112,27 @@ function ComposerScreen() {
   const value = editMode === "all" ? docText : current.source;
   const setValue = (text: string) => (editMode === "all" ? onDocChange(text) : store.update(current.id, text));
 
-  const html = useMemo(() => (editMode === "one" ? questionToHtml(current.source, index + 1, figures, reveal) : ""), [editMode, current.source, index, figures, reveal]);
+  const html = useMemo(() => (editMode === "one" ? questionToHtml(current.source, index + 1, figures, reveal, { figureTools: true }) : ""), [editMode, current.source, index, figures, reveal]);
   const allHtml = useMemo(
-    () => (editMode === "all" ? questions.map((question, position) => questionToHtml(question.source, position + 1, figures, reveal)) : []),
+    () => (editMode === "all" ? questions.map((question, position) => questionToHtml(question.source, position + 1, figures, reveal, { figureTools: true })) : []),
     [editMode, questions, figures, reveal],
   );
   const previewBox = useRef<HTMLDivElement>(null);
+  /** Figures in the preview: − / + resize, a click on the picture (or "Xem bên khung vẽ") opens it on the canvas.
+   *  Returns true when the click was on a figure, so the "whole exam" preview does not also jump. */
+  const onPreviewFigureClick = (event: React.MouseEvent, questionId: string): boolean => {
+    const target = event.target as HTMLElement;
+    const holder = target.closest<HTMLElement>("[data-figure]");
+    const id = holder?.dataset.figure;
+    if (!holder || !id) return false;
+    event.stopPropagation();
+    const action = target.closest<HTMLElement>("[data-fig-act]")?.dataset.figAct;
+    const figure = useQuestionStore.getState().figures[id];
+    if (!figure) return true;
+    if (action === "in" || action === "out") store.setFigureScale(id, (figure.scale ?? 1) + (action === "in" ? 0.1 : -0.1));
+    else if (!target.closest(".ndv-fig-tools") || action === "open") openFigureOnCanvas(id, questionId);
+    return true;
+  };
   useEffect(() => {
     if (editMode !== "all") return;
     previewBox.current?.querySelector(`[data-q="${index}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -339,7 +353,7 @@ function ComposerScreen() {
           </div>
           <div className="min-h-0 flex-1 overflow-auto px-3 py-3 sm:px-8 sm:py-5">
             {editMode === "one" ? (
-              <div className="ndv-q mx-auto max-w-[1400px]" dangerouslySetInnerHTML={{ __html: html }} style={{ fontSize }} />
+              <div className="ndv-q mx-auto max-w-[1400px]" dangerouslySetInnerHTML={{ __html: html }} onClick={(event) => onPreviewFigureClick(event, current.id)} style={{ fontSize }} />
             ) : (
               <div className="mx-auto flex max-w-[1400px] flex-col gap-[0.8em]" ref={previewBox} style={{ fontSize }}>
                 {allHtml.map((questionHtml, position) => (
@@ -348,7 +362,9 @@ function ComposerScreen() {
                     dangerouslySetInnerHTML={{ __html: questionHtml }}
                     data-q={position}
                     key={questions[position]!.id}
-                    onClick={() => jumpTo(position)}
+                    onClick={(event) => {
+                      if (!onPreviewFigureClick(event, questions[position]!.id)) jumpTo(position);
+                    }}
                   />
                 ))}
               </div>
@@ -471,7 +487,9 @@ function ComposerScreen() {
                           : "border-arctic-border/60 bg-arctic-raised text-arctic-text ring-2 ring-arctic-border/40"
                         : "border-transparent hover:bg-arctic-raised",
                     )}
-                    onClick={() => jumpTo(position)}
+                    onClick={(event) => {
+                      if (!onPreviewFigureClick(event, questions[position]!.id)) jumpTo(position);
+                    }}
                     type="button"
                   >
                     <span className="font-bold">Câu {position + 1}</span> <span className="opacity-70">· {kindName(question.source)}</span>
@@ -537,12 +555,8 @@ function FigureShelf() {
           <span className="font-mono font-bold">{figure.id}</span>
           <button
             className="ml-auto rounded-control px-1.5 py-0.5 hover:bg-arctic-raised"
-            onClick={() => {
-              const state = useQuestionStore.getState();
-              useGeometryStore.getState().setObjects(Object.values(figure.objects), `Sửa hình ${figure.id}`, []);
-              startDrawing({ figureId: figure.id, placement: "center", questionId: state.currentId ?? state.questions[0]!.id });
-            }}
-            title="Mở hình này trên khung vẽ để sửa"
+            onClick={() => openFigureOnCanvas(figure.id)}
+            title="Mở hình này trên khung vẽ để xem hoặc sửa"
             type="button"
           >
             Sửa

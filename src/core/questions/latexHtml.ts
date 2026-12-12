@@ -171,7 +171,7 @@ function render(src: string, figures: FigureResolver): string {
           const id = readGroup(src, j);
           if (id) {
             const svg = figures(id.content.trim());
-            out += svg ? `<span class="ndv-figure">${svg}</span>` : `<span class="ndv-figure-missing">[Chưa có hình ${escapeHtml(id.content)}]</span>`;
+            out += svg ? `<span class="ndv-figure" data-figure="${escapeHtml(id.content.trim())}">${svg}</span>` : `<span class="ndv-figure-missing">[Chưa có hình ${escapeHtml(id.content)}]</span>`;
             i = id.end;
             continue;
           }
