@@ -73,8 +73,10 @@ function ComposerScreen() {
   const [pasteOpen, setPasteOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [editorOpen, setEditorOpen] = useState(true);
-  const keysOpen = useQuestionStore((state) => state.keysOpen);
-  const setKeysOpen = store.setKeysOpen;
+  // The math keyboard pops up above the editor only when asked for.
+  const [keysOpen, setKeysOpen] = useState(false);
+  const keysOpenRef = useRef(keysOpen);
+  keysOpenRef.current = keysOpen;
   const editMode = useQuestionStore((state) => state.editMode);
   const reveal = showAnswers ? "solution" : "none";
 
@@ -137,6 +139,10 @@ function ComposerScreen() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && keysOpenRef.current) {
+        setKeysOpen(false);
+        return;
+      }
       if (event.key === "Escape" && !pasteOpen && !exportOpen) store.setOpen(false);
       if (event.key === "F5" || (event.key === "Enter" && event.ctrlKey && event.shiftKey)) {
         event.preventDefault();
@@ -259,7 +265,12 @@ function ComposerScreen() {
           </div>
 
           {/* Small LaTeX editor */}
-          <div className={clsx("shrink-0", isBrutal ? "border-t-[1.5px] border-arctic-border bg-arctic-surface" : "border-t border-arctic-border/40 bg-arctic-surface")}>
+          <div className={clsx("relative shrink-0", isBrutal ? "border-t-[1.5px] border-arctic-border bg-arctic-surface" : "border-t border-arctic-border/40 bg-arctic-surface")}>
+            {keysOpen ? (
+              <div className="absolute bottom-full left-2 right-2 z-30 mb-2 flex justify-start">
+                <MathKeyboardPanel onClose={() => setKeysOpen(false)} onKey={(key) => insert(key.tex, !key.raw)} />
+              </div>
+            ) : null}
             <div aria-label="Kéo để đổi chiều cao khung gõ" className="h-1.5 cursor-ns-resize hover:bg-arctic-primary/40" onPointerDown={startDrag} role="separator" />
             <div className="flex items-center gap-1 overflow-x-auto px-2 pb-1.5 pt-0.5">
               <button className={clsx(chip, "font-bold")} onClick={() => setEditorOpen(!editorOpen)} title="Thu gọn/mở khung gõ LaTeX" type="button">
@@ -287,6 +298,18 @@ function ComposerScreen() {
                   <ImageIcon size={13} /> Chèn hình ▾
                 </button>
               </span>
+              <button
+                aria-expanded={keysOpen}
+                className={clsx(chip, "inline-flex items-center gap-1", keysOpen && (isBrutal ? "!bg-arctic-primary" : "!bg-arctic-strong !text-arctic-strong-text"))}
+                onClick={() => {
+                  setFigureMenu(false);
+                  setKeysOpen(!keysOpen);
+                }}
+                title="Bàn phím toán"
+                type="button"
+              >
+                ∑ Bàn phím toán {keysOpen ? "▴" : "▾"}
+              </button>
             </div>
             {figureMenu ? (
               <div className={clsx("mx-2 mb-1.5 grid gap-1 p-1.5 text-[12px] sm:grid-cols-2", isBrutal ? "border-[1.5px] border-arctic-border bg-arctic-surface" : "rounded-control border border-arctic-border/60 bg-arctic-raised")} role="menu">
@@ -328,20 +351,6 @@ function ComposerScreen() {
                 spellCheck={false}
                 value={value}
               />
-              {keysOpen ? (
-                <MathKeyboardPanel onClose={() => setKeysOpen(false)} onKey={(key) => insert(key.tex, !key.raw)} />
-              ) : (
-                <button
-                  className={clsx("flex w-8 shrink-0 flex-col items-center justify-center gap-1 text-[11px] font-semibold", isBrutal ? "border-l-[1.5px] border-arctic-border bg-arctic-surface hover:bg-arctic-primary" : "border-l border-arctic-border/40 bg-arctic-surface text-arctic-muted hover:bg-arctic-raised hover:text-arctic-text")}
-                  aria-label="Mở bàn phím toán"
-                  onClick={() => setKeysOpen(true)}
-                  title="Mở bàn phím toán"
-                  type="button"
-                >
-                  <span className="text-[15px]">∑</span>
-                  <span className="[writing-mode:vertical-rl]">Bàn phím toán</span>
-                </button>
-              )}
               </div>
             ) : null}
           </div>
