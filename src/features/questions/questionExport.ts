@@ -2,7 +2,7 @@ import { useGeometryStore } from "../../app/store/geometryStore";
 import { useUiStore } from "../../app/store/uiStore";
 import { buildPrintableSvg } from "../../core/export/PrintExport";
 import { requiredTikzLibraries } from "../../core/export/ExportTex";
-import { parseQuestion, reorderOptions } from "../../core/questions/exParser";
+import { exLayoutForTex, parseQuestion, reorderOptions } from "../../core/questions/exParser";
 import { generateTikz } from "../../core/tikz";
 import { answerKey, questionToHtml } from "./questionHtml";
 import type { QuestionDeck, QuestionFigure } from "./questionStore";
@@ -63,7 +63,7 @@ export function arrangeQuestions(deck: QuestionDeck, options: TexExportOptions =
 /** A complete .tex file using the ex_test package, with an answer key at the end. */
 export function deckToTex(deck: QuestionDeck, options: TexExportOptions = {}): string {
   const sources = arrangeQuestions(deck, options);
-  const body = sources.map((source, index) => `% Câu ${index + 1}\n${withTikz(source.trim(), deck.figures)}`).join("\n\n");
+  const body = sources.map((source, index) => `% Câu ${index + 1}\n${withTikz(exLayoutForTex(source.trim()), deck.figures)}`).join("\n\n");
   const libraries = requiredTikzLibraries(body);
   const key = sources.map((source, index) => `Câu ${index + 1}: ${answerKey(source)}`).join(" \\quad ");
 
@@ -91,7 +91,7 @@ export function deckToTex(deck: QuestionDeck, options: TexExportOptions = {}): s
 
 /** Only the \begin{ex}…\end{ex} blocks, to paste into the teacher's own file. */
 export function deckToExBlocks(deck: QuestionDeck): string {
-  return deck.questions.map((question, index) => `% Câu ${index + 1}\n${withTikz(question.source.trim(), deck.figures)}`).join("\n\n");
+  return deck.questions.map((question, index) => `% Câu ${index + 1}\n${withTikz(exLayoutForTex(question.source.trim()), deck.figures)}`).join("\n\n");
 }
 
 export function downloadText(content: string, filename: string): void {

@@ -89,7 +89,36 @@ function readOptions(source: string, start: number, nameLength: number): { optio
 /** The content of one ex block (with or without \begin{ex}…\end{ex}). */
 export function parseQuestion(source: string): ParsedQuestion {
   const clean = stripComments(source);
-  const inner = /\\begin\{ex\}([\s\S]*?)(?:\\end\{ex\}|$)/.exec(clean)?.[1] ?? clean;
+  const rawInner = /\\begin\{ex\}([\s\S]*?)(?:\\end\{ex\}|$)/.exec(clean)?.[1] ?? clean;
+  const rows = exRows(source);
+  const inner = rows === null ? rawInner : rawInner.replace(/^\s*\[\s*\d\s*\]/, "");
+  const parsed = parseInner(inner);
+  // \begin{ex}[2] → 2 rows of options (2 per row); [4] → one option per row. \choice[k] wins.
+  if (parsed.kind === "choice" && parsed.columns === null && rows !== null) return { ...parsed, columns: 4 / rows };
+  return parsed;
+}
+
+/** Rows asked for with \begin{ex}[n] (n = 1, 2 or 4), or null. */
+export function exRows(source: string): number | null {
+  const match = /\\begin\{ex\}\s*\[\s*(\d)\s*\]/.exec(stripComments(source));
+  const n = match ? Number(match[1]) : NaN;
+  return n === 1 || n === 2 || n === 4 ? n : null;
+}
+
+/** For ex_test (whose \begin{ex}[…] is a heading): \begin{ex}[n] → \begin{ex} plus \choice[4/n]. */
+export function exLayoutForTex(source: string): string {
+  const rows = exRows(source);
+  if (rows === null) return source;
+  let out = source.replace(/\\begin\{ex\}\s*\[\s*\d\s*\]/, "\\begin{ex}");
+  const at = findCommand(out, "choice");
+  if (at >= 0 && !readOptional(out, at + "\\choice".length)) {
+    const end = at + "\\choice".length;
+    out = `${out.slice(0, end)}[${4 / rows}]${out.slice(end)}`;
+  }
+  return out;
+}
+
+function parseInner(inner: string): ParsedQuestion {
 
   const solutionAt = findCommand(inner, "loigiai");
   const solutionGroup = solutionAt >= 0 ? readGroup(inner, solutionAt + "\\loigiai".length) : null;

@@ -80,13 +80,21 @@
 .ndv-q .ndv-tex-error {
   color: #dc2626;
 }
+/* Flex instead of a fixed grid: an option too wide for its column grows and the rest
+   move to the next row, so large presenter fonts never make options overlap. */
 .ndv-q .ndv-q-options {
-  display: grid;
-  gap: 0.25em 1.2em;
-  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+  --c: var(--cols, 4);
+  --gap: 1.2em;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em var(--gap);
   margin-top: 0.45em;
 }
 .ndv-q .ndv-q-option {
+  box-sizing: border-box;
+  flex: 0 0 calc((100% - (var(--c) - 1) * var(--gap)) / var(--c));
+  min-width: -moz-fit-content;
+  min-width: fit-content;
   border-radius: 0.35em;
   padding: 0.1em 0.35em;
   transition: background-color 0.2s;
@@ -137,7 +145,7 @@
 }
 @media (max-width: 640px) {
   .ndv-q .ndv-q-options {
-    grid-template-columns: repeat(min(var(--cols, 4), 2), minmax(0, 1fr));
+    --c: min(var(--cols, 4), 2);
   }
   .ndv-q .ndv-immini {
     flex-direction: column;

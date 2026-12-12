@@ -6,6 +6,7 @@ import { optionLabel, parseQuestion } from "../../core/questions/exParser";
 import { latexToParagraphs, type Inline, type Paragraph } from "../../core/questions/latexRuns";
 import { arrangeQuestions, type TexExportOptions } from "./questionExport";
 import { answerKey, optionColumns } from "./questionHtml";
+import type { ParsedQuestion } from "../../core/questions/exParser";
 import type { QuestionDeck } from "./questionStore";
 
 /**
@@ -118,6 +119,23 @@ export function texToOmml(tex: string): string | null {
   }
 }
 
+/** Rough visible length of an option. */
+function visibleLength(text: string): number {
+  return text
+    .replace(/\\(frac|dfrac|tfrac)\{([^}]*)\}\{([^}]*)\}/g, "$2/$3")
+    .replace(/\\[A-Za-z]+/g, "x")
+    .replace(/[{}$^_\\]/g, "").length;
+}
+
+/** Word tables cannot reflow, so without \begin{ex}[n] / \choice[k] pick 4, 2 or 1 columns like ex_test. */
+export function docxColumns(question: ParsedQuestion): number {
+  if (question.kind === "true-false" || question.columns) return optionColumns(question);
+  const longest = Math.max(0, ...question.options.map((option) => visibleLength(option.text)));
+  if (question.options.some((option) => /\\hinhve|tikzpicture/.test(option.text))) return 2;
+  if (question.sideFigure) return longest <= 10 ? 2 : 1;
+  return longest <= 14 ? 4 : longest <= 34 ? 2 : 1;
+}
+
 class DocBuilder {
   readonly media: { readonly name: string; readonly data: Uint8Array }[] = [];
   readonly rels: string[] = [];
@@ -201,7 +219,7 @@ class DocBuilder {
     parts.push(...this.paragraphs(latexToParagraphs(question.body), lead, figureWidth));
 
     if (question.kind === "choice" && question.options.length > 0) {
-      const columns = optionColumns(question);
+      const columns = docxColumns(question);
       const cells = question.options.map((option, index) => {
         const correct = showAnswer && option.correct;
         return this.paragraph(`${run(`${optionLabel("choice", index)} `, { bold: true, color: correct ? "C00000" : "1F3A93", underline: correct })}${this.optionInline(option.text)}`);

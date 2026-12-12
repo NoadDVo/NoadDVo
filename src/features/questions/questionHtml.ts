@@ -4,24 +4,12 @@ import type { QuestionFigure } from "./questionStore";
 
 export type RevealLevel = "none" | "answer" | "solution";
 
-/** Rough visible length of an option, to choose 4, 2 or 1 columns like ex_test does. */
-function visibleLength(text: string): number {
-  return text
-    .replace(/\\(frac|dfrac|tfrac)\{([^}]*)\}\{([^}]*)\}/g, "$2/$3")
-    .replace(/\\[A-Za-z]+/g, "x")
-    .replace(/[{}$^_\\]/g, "").length;
-}
-
+/** Options per row: \choice[k] or \begin{ex}[n] when given, otherwise all 4 on one row
+ * (the HTML wraps an option onto the next row when it does not fit). */
 export function optionColumns(question: ParsedQuestion): number {
   if (question.kind === "true-false") return 1;
   if (question.columns && [1, 2, 4].includes(question.columns)) return question.columns;
-  if (question.sideFigure) {
-    const longestBeside = Math.max(0, ...question.options.map((option) => visibleLength(option.text)));
-    return longestBeside <= 10 ? 2 : 1;
-  }
-  const longest = Math.max(0, ...question.options.map((option) => visibleLength(option.text)));
-  if (question.options.some((option) => /\\hinhve|tikzpicture/.test(option.text))) return 2;
-  return longest <= 14 ? 4 : longest <= 34 ? 2 : 1;
+  return 4;
 }
 
 /** One question as HTML (number, statement, options, answer, solution). */

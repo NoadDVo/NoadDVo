@@ -1,5 +1,5 @@
 import { assert, assertEqual } from "../assert";
-import { parseQuestion, placeFigure, reorderOptions, splitExBlocks } from "../../core/questions/exParser";
+import { exLayoutForTex, parseQuestion, placeFigure, reorderOptions, splitExBlocks } from "../../core/questions/exParser";
 import { latexToHtml } from "../../core/questions/latexHtml";
 import { answerKey, optionColumns, questionToHtml } from "../../features/questions/questionHtml";
 import { arrangeQuestions, deckToTex } from "../../features/questions/questionExport";
@@ -68,6 +68,20 @@ export function runQuestionTests(): void {
   assert(!q.body.includes("Đề KT"), "% comments are dropped");
   assertEqual(answerKey(CHOICE), "B", "answer key letter");
   assertEqual(optionColumns(q), 4, "short options go on one row");
+
+  // \begin{ex}[n]: n rows of options (default: one row of 4)
+  const two = String.raw`\begin{ex}[2] Tính. \choice{$-3;-7;0;5$}{\True $7$}{$0$}{$5$} \end{ex}`;
+  const pq2 = parseQuestion(two);
+  assertEqual(optionColumns(pq2), 2, "\\begin{ex}[2] → 2 rows (2 per row)");
+  assert(!pq2.body.includes("[2]"), "[2] is not shown in the statement");
+  assertEqual(optionColumns(parseQuestion(two.replace("[2]", "[4]"))), 1, "\\begin{ex}[4] → one option per row");
+  assertEqual(optionColumns(parseQuestion(two.replace("[2]", ""))), 4, "no [n] → one row of 4");
+  assertEqual(optionColumns(parseQuestion(two.replace("\\choice", "\\choice[4]"))), 4, "\\choice[k] wins over [n]");
+  assertEqual(optionColumns(parseQuestion(String.raw`\begin{ex}[2] Tính. \choiceTF {\True a} {b} {c} {d} \end{ex}`)), 1, "true/false stays a table");
+  const forTex = exLayoutForTex(two);
+  assert(forTex.startsWith("\\begin{ex} Tính.") && forTex.includes("\\choice[2]{"), "tex export: \\begin{ex}[2] → \\choice[2]");
+  assertEqual(exLayoutForTex(two.replace("[2]", "[4]")).includes("\\choice[1]{"), true, "tex export: [4] → \\choice[1]");
+  assertEqual(exLayoutForTex(two.replace("[2]", "")), two.replace("[2]", ""), "tex export leaves plain blocks alone");
 
   const tf = parseQuestion(String.raw`\begin{ex} Xét. \choiceTF {\True a) $x>0$} {b) y} {c) z} {\True d) t} \end{ex}`);
   assertEqual(tf.kind, "true-false", "\\choiceTF");
