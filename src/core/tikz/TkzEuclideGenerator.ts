@@ -1,5 +1,6 @@
 import { arrowsToTikz, dashToTikz, hasArrows } from "./TikzFormatter";
 import { pathLabelTex } from "./TikzPathLabel";
+import { mathLabel } from "./exporters/PointExporter";
 import type { PathLabel } from "../geometry/types";
 import { exactIfCurrent } from "../geometry/exactNumber";
 import { resolveLabelAngle } from "../geometry/labelPlacement";
@@ -296,7 +297,7 @@ function groupLabels(points: readonly PointObject[], objects: GeometryObjectReco
     });
     if (point.name && nameOf(point) !== point.name) {
       // A' is stored as Ap: label it with its real name.
-      single.push(`\\tkzLabelPoint[${position}](${nameOf(point)}){$${point.name}$}`);
+      single.push(`\\tkzLabelPoint[${position}](${nameOf(point)}){$${mathLabel(point.name)}$}`);
     } else {
       groups.set(position, [...(groups.get(position) ?? []), nameOf(point)]);
     }

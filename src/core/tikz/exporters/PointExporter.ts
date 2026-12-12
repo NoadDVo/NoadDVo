@@ -1,4 +1,5 @@
 import type { Point2D, PointObject } from "../../geometry";
+import { unicodeMathToTex } from "../TikzUnicode";
 import { resolveLabelAngle } from "../../geometry/labelPlacement";
 import { exactIfCurrent } from "../../geometry/exactNumber";
 import { formatAngle, formatNumber, formatPoint } from "../TikzFormatter";
@@ -350,7 +351,7 @@ function coordinateExpression(point: PointObject, context: TikzExportContext): s
 export function mathLabel(content: string): string {
   const trimmed = content.trim();
 
-  return trimmed.startsWith("$") && trimmed.endsWith("$") && trimmed.length > 1 ? trimmed.slice(1, -1) : trimmed;
+  return trimmed.startsWith("$") && trimmed.endsWith("$") && trimmed.length > 1 ? trimmed.slice(1, -1) : unicodeMathToTex(trimmed);
 }
 
 function dotStyle(point: PointObject, context: TikzExportContext): string {

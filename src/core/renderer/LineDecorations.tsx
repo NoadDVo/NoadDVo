@@ -69,7 +69,7 @@ export function PathLabelText({ label, a, b, color }: { readonly label: PathLabe
   const offset = label.side === "on" ? 0 : label.side === "above" ? 11 : -11;
   const x = a.x + dx * label.pos + (label.sloped ? normal.x : 0) * offset;
   const y = a.y + dy * label.pos + (label.sloped ? normal.y * offset : -offset);
-  const display = text.replace(/\$/g, "").replace(/\\sqrt\{([^}]*)\}/g, "√$1").replace(/\\(alpha|beta|pi)/g, (_, g: string) => ({ alpha: "α", beta: "β", pi: "π" })[g] ?? g);
+  const display = texToDisplay(text);
 
   return (
     <text
@@ -105,4 +105,21 @@ function radicalSpans(text: string) {
       <tspan key={index}>{part}</tspan>
     ),
   );
+}
+
+const MACROS: Readonly<Record<string, string>> = {
+  alpha: "α", beta: "β", gamma: "γ", delta: "δ", varepsilon: "ε", theta: "θ", lambda: "λ", mu: "μ", pi: "π", varphi: "φ", omega: "ω",
+  Delta: "Δ", Gamma: "Γ", Omega: "Ω", perp: "⊥", parallel: "∥", circ: "°",
+};
+const SUBSCRIPT = "₀₁₂₃₄₅₆₇₈₉";
+
+/** LaTeX typed in a line label ($\vec{a}$, $d_1$, \alpha, \sqrt{3}) shown as plain Unicode on the canvas. */
+export function texToDisplay(text: string): string {
+  return text
+    .replace(/\$/g, "")
+    .replace(/\\(?:vec|overrightarrow)\{([^}]*)\}/g, (_, body: string) => `${body}\u20d7`)
+    .replace(/\\sqrt\{([^}]*)\}/g, "√$1")
+    .replace(/\^\\circ/g, "°")
+    .replace(/_\{?(\d+)\}?/g, (_, digits: string) => [...digits].map((d) => SUBSCRIPT[Number(d)]).join(""))
+    .replace(/\\([A-Za-z]+)\s?/g, (match, name: string) => MACROS[name] ?? match);
 }

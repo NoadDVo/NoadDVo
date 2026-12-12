@@ -1,6 +1,7 @@
 import type { PathLabel } from "../geometry/types";
 import { formatNumber, getTikzPointReference } from "./TikzFormatter";
 import type { TikzExportContext } from "./TikzTypes";
+import { unicodeMathToTex, VIETNAMESE_LETTER } from "./TikzUnicode";
 
 /**
  * Text on a line, in plain TikZ:
@@ -41,21 +42,20 @@ export function pathLabelTex(text: string): string {
     return text;
   }
 
-  const isProse = /[À-ỹđĐ]/.test(text) || /[A-Za-z]{2,}\s+[A-Za-z]{2,}/.test(text);
+  // A length with its unit: "5 cm" → $5$~cm.
+  const length = /^([\d.,]+)\s*(mm|cm|dm|km|m)$/.exec(text);
+
+  if (length) {
+    return `$${length[1]}$~${length[2]}`;
+  }
+
+  const isProse = VIETNAMESE_LETTER.test(text) || /[A-Za-z]{2,}\s+[A-Za-z]{2,}/.test(text);
 
   if (isProse) {
     return text;
   }
 
-  const math = text
-    .replace(/√\(([^)]*)\)/g, "\\sqrt{$1}")
-    .replace(/√(\d+|[A-Za-z])/g, "\\sqrt{$1}")
-    .replace(/°/g, "^\\circ")
-    .replace(/π/g, "\\pi ")
-    .replace(/α/g, "\\alpha ")
-    .replace(/β/g, "\\beta ")
-    .replace(/⊥/g, "\\perp ")
-    .replace(/∥/g, "\\parallel ");
+  const math = unicodeMathToTex(text);
 
   return `$${math}$`;
 }

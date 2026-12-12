@@ -1,202 +1,23 @@
-import { useGeometryStore } from "../../app/store/geometryStore";
 import { runCommand, type CommandResult } from "../commands/commandLine";
 import { createSolid } from "../commands/solids";
-import { newStepBatch } from "../geometry/constructionSteps";
-import { recomputeConstructedPoint } from "../geometry/constructions";
-import {
-  DEFAULT_GEOMETRY_STYLE,
-  type CircleObject,
-  type ConstructionDefinition,
-  type GeometryObject,
-  type GeometryObjectRecord,
-  type LineObject,
-  type PointObject,
-  type PolygonObject,
-  type SegmentObject,
-} from "../geometry/types";
-import { createNamedDerivedPoint, createNamedFreePoint } from "../tools/PointTool";
 import { createRoundSolid } from "../commands/roundSolids";
+import type { GeometryObject, GeometryObjectRecord, PointObject } from "../geometry/types";
+import { Builder, fresh, lastPolygonPoints, store, tri, withTriangle } from "./builder";
+import { CURRICULUM_TEMPLATES, type LessonTemplate, type TemplateCategory } from "./curriculum";
+
+export { CURRICULUM, type CurriculumChapter, type CurriculumGrade, type CurriculumLesson, type LessonTemplate, type TemplateCategory } from "./curriculum";
 
 /**
  * Figure library: lesson templates built from real constructions (they stay
- * dynamic — drag a vertex and everything follows) and the user's own saved
+ * dynamic — drag a vertex and everything follows), arranged by the
+ * "Kết nối tri thức" curriculum (see curriculum.ts), plus the user's own saved
  * figures (localStorage).
  */
-export type TemplateCategory = "plane" | "space" | "graph";
-
 export const TEMPLATE_CATEGORIES: readonly { readonly id: TemplateCategory; readonly label: string }[] = [
   { id: "plane", label: "Hình phẳng" },
   { id: "space", label: "Hình không gian" },
   { id: "graph", label: "Đồ thị" },
 ];
-
-export type LessonTemplate = {
-  readonly category: TemplateCategory;
-  readonly id: string;
-  readonly name: string;
-  readonly description: string;
-  readonly build: () => CommandResult;
-};
-
-/* Helpers ------------------------------------------------------------------ */
-
-const store = () => useGeometryStore.getState();
-
-/** Builds on an empty corner of the page: one undo step, shifted beside existing points. */
-function fresh(build: (builder: Builder, at: (x: number, y: number) => readonly [number, number]) => string): CommandResult {
-  const existing = Object.values(store().objects).filter((object): object is PointObject => object.type === "point");
-  const dx = existing.length > 0 ? Math.ceil(Math.max(...existing.map((point) => point.x)) + 4) : 0;
-  const builder = new Builder();
-  const message = build(builder, (x, y) => [x + dx, y]);
-  builder.commit(message);
-  return { message, ok: true };
-}
-
-/** Vertices of the polygon the last command created. */
-function lastPolygonPoints(): PointObject[] {
-  const objects = store().objects;
-  const polygon = Object.values(objects)
-    .filter((object) => object.type === "polygon")
-    .sort((a, b) => b.createdAt - a.createdAt)[0];
-
-  return polygon?.type === "polygon"
-    ? polygon.pointIds.map((id) => objects[id]).filter((object): object is PointObject => object?.type === "point")
-    : [];
-}
-
-function base(prefix: string, dependencies: readonly string[]) {
-  const now = Date.now();
-
-  return {
-    createdAt: now,
-    dependencies: [...dependencies],
-    dependents: [] as string[],
-    id: `${prefix}-tpl-${now.toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
-    locked: false,
-    style: { ...DEFAULT_GEOMETRY_STYLE, stroke: "#0b0f14", strokeWidth: 2 },
-    updatedAt: now,
-    visible: true,
-  };
-}
-
-/** Adds constructions one after another; each sees the ones before it. One undo step. */
-class Builder {
-  private objects: GeometryObjectRecord;
-  private readonly created: GeometryObject[] = [];
-  private batch = newStepBatch();
-
-  constructor() {
-    this.objects = store().objects;
-  }
-
-  point(construction: ConstructionDefinition, name: string, visible = true): PointObject | null {
-    this.batch = newStepBatch();
-    const position = recomputeConstructedPoint(construction, this.objects);
-
-    if (!position) return null;
-
-    const point = createNamedDerivedPoint(position, this.objects, construction, { namePrefix: name, visible });
-    return this.add(point);
-  }
-
-  free(name: string, x: number, y: number): PointObject {
-    this.batch = newStepBatch();
-    const point = createNamedFreePoint({ x, y }, this.objects);
-    return this.add({ ...point, name });
-  }
-
-  /** A point on a circle (it stays on it when dragged), at `degrees` from the centre. */
-  onCircle(circle: CircleObject, center: PointObject, radius: number, degrees: number, name: string): PointObject {
-    this.batch = newStepBatch();
-    const t = (degrees * Math.PI) / 180;
-    const point = createNamedDerivedPoint(
-      { x: center.x + radius * Math.cos(t), y: center.y + radius * Math.sin(t) },
-      this.objects,
-      { objectId: circle.id, type: "point-on-object" },
-      { namePrefix: name },
-    );
-    return this.add(point);
-  }
-
-  circleRadius(center: PointObject, radius: number): CircleObject {
-    this.batch = newStepBatch();
-    return this.add({ ...base("circle", [center.id]), centerPointId: center.id, circleKind: "center-radius", radius, type: "circle" });
-  }
-
-  polygon(points: readonly PointObject[]): PolygonObject {
-    this.batch = newStepBatch();
-    return this.add({
-      ...base("polygon", points.map((point) => point.id)),
-      closed: true,
-      name: points.map((point) => point.name).join(""),
-      pointIds: points.map((point) => point.id),
-      style: { ...DEFAULT_GEOMETRY_STYLE, fill: "transparent", fillOpacity: 0, stroke: "#0b0f14", strokeWidth: 2 },
-      type: "polygon",
-    });
-  }
-
-  angle(a: PointObject, vertex: PointObject, c: PointObject, arcs = 1): void {
-    this.add({ ...base("angle", [a.id, vertex.id, c.id]), arcCount: arcs, pointAId: a.id, pointCId: c.id, radius: 0.45, showRightAngleMarker: false, type: "angle", vertexPointId: vertex.id });
-  }
-
-  segment(a: PointObject, b: PointObject, dashed = false, equalMark?: number): SegmentObject {
-    this.batch = newStepBatch();
-    return this.add({
-      ...base("segment", [a.id, b.id]),
-      endPointId: b.id,
-      ...(equalMark ? { equalMark } : {}),
-      startPointId: a.id,
-      style: { ...DEFAULT_GEOMETRY_STYLE, dash: dashed ? "dashed" : "solid", stroke: "#0b0f14", strokeWidth: 2 },
-      type: "segment",
-    });
-  }
-
-  line(a: PointObject, b: PointObject, color = "#0b0f14"): LineObject {
-    this.batch = newStepBatch();
-    return this.add({ ...base("line", [a.id, b.id]), pointAId: a.id, pointBId: b.id, style: { ...DEFAULT_GEOMETRY_STYLE, stroke: color, strokeWidth: 2 }, type: "line" });
-  }
-
-  circleThrough(center: PointObject, through: PointObject): CircleObject {
-    this.batch = newStepBatch();
-    return this.add({ ...base("circle", [center.id, through.id]), centerPointId: center.id, circleKind: "center-point", radiusPointId: through.id, type: "circle" });
-  }
-
-  rightAngle(a: PointObject, vertex: PointObject, c: PointObject): void {
-    this.add({ ...base("angle", [a.id, vertex.id, c.id]), pointAId: a.id, pointCId: c.id, radius: 0.3, showRightAngleMarker: true, type: "angle", vertexPointId: vertex.id });
-  }
-
-  /** Right-angle marks join the step of the segment just drawn. */
-  private add<T extends GeometryObject>(object: T): T {
-    const tagged = { ...object, metadata: { ...object.metadata, batch: this.batch } } as T;
-    this.objects = { ...this.objects, [tagged.id]: tagged };
-    this.created.push(tagged);
-    return tagged;
-  }
-
-  commit(description: string): void {
-    const geometry = store();
-    geometry.beginHistoryTransaction("construction", description);
-    this.created.forEach((object) => geometry.addObject(object));
-    geometry.commitHistoryTransaction();
-  }
-}
-
-function withTriangle(command: string, then: (a: PointObject, b: PointObject, c: PointObject, builder: Builder) => string): CommandResult {
-  const made = runCommand(command);
-
-  if (!made.ok) return made;
-
-  const [a, b, c] = lastPolygonPoints();
-
-  if (!a || !b || !c) return { message: "Không tạo được tam giác", ok: false };
-
-  const builder = new Builder();
-  const message = then(a, b, c, builder);
-  builder.commit(message);
-  return { message, ok: true };
-}
-
-const tri = (a: PointObject, b: PointObject, c: PointObject) => ({ pointAId: a.id, pointBId: b.id, pointCId: c.id });
 
 /* Lesson templates --------------------------------------------------------- */
 
@@ -504,7 +325,10 @@ export const LESSON_TEMPLATES: readonly LessonTemplate[] = [
   ...PLANE_EXTRA,
   ...SPACE,
   ...GRAPHS,
+  ...CURRICULUM_TEMPLATES,
 ].map(asOneStep);
+
+export const TEMPLATE_BY_ID: ReadonlyMap<string, LessonTemplate> = new Map(LESSON_TEMPLATES.map((template) => [template.id, template]));
 
 /* User templates ----------------------------------------------------------- */
 

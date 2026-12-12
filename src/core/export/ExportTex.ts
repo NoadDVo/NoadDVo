@@ -1,3 +1,5 @@
+import { VIETNAMESE_LETTER } from "../tikz/TikzUnicode";
+
 const BASE_LIBRARIES = ["calc", "intersections", "arrows.meta"] as const;
 const LIBRARY_ORDER = ["calc", "angles", "quotes", "arrows.meta", "patterns.meta", "decorations.markings", "intersections"];
 
@@ -38,6 +40,7 @@ export function wrapTikzInStandaloneDocument(tikzCode: string): string {
 
   return [
     "\\documentclass[tikz,border=5pt]{standalone}",
+    ...(VIETNAMESE_LETTER.test(tikzCode) ? ["\\usepackage[utf8]{vietnam}"] : []),
     usesTkz ? "\\usepackage{tkz-euclide}" : "\\usepackage{tikz}",
     `\\usetikzlibrary{${requiredTikzLibraries(tikzCode).join(",")}}`,
     "",
