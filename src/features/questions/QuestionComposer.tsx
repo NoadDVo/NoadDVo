@@ -203,24 +203,24 @@ function ComposerScreen() {
     <div aria-label="Soạn câu hỏi" className="fixed inset-0 z-[60] flex flex-col bg-arctic-background text-arctic-text" role="dialog">
       {/* Header */}
       <header className={clsx("flex h-14 shrink-0 items-center gap-1.5 px-2 sm:gap-2 sm:px-4", isBrutal ? "border-b-[1.5px] border-arctic-border bg-arctic-header" : "border-b border-arctic-border/40")}>
-        <Button icon={<PencilRuler size={15} />} onClick={() => store.setOpen(false)} size="xs" title="Quay về khung vẽ hình (Esc)" variant="panel-toggle">
+        <Button aria-label="Về khung vẽ" icon={<PencilRuler size={15} />} onClick={() => store.setOpen(false)} size="xs" title="Quay về khung vẽ hình (Esc)" variant="panel-toggle">
           <span className="hidden sm:inline">Về khung vẽ</span>
         </Button>
         <h2 className={clsx("ml-1 truncate text-[15px]", isBrutal ? "font-black uppercase tracking-wide" : "font-display font-semibold")}>Soạn câu hỏi</h2>
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
-          <Button icon={showAnswers ? <Eye size={15} /> : <EyeOff size={15} />} onClick={() => store.setShowAnswers(!showAnswers)} size="xs" title="Hiện/ẩn đáp án và lời giải ở phần xem trước" variant="panel-toggle">
+          <Button aria-label={showAnswers ? "Đang hiện đáp án" : "Đang ẩn đáp án"} icon={showAnswers ? <Eye size={15} /> : <EyeOff size={15} />} onClick={() => store.setShowAnswers(!showAnswers)} size="xs" title="Hiện/ẩn đáp án và lời giải ở phần xem trước" variant="panel-toggle">
             <span className="hidden md:inline">{showAnswers ? "Đang hiện đáp án" : "Đang ẩn đáp án"}</span>
           </Button>
-          <Button active={listOpen} icon={<ListOrdered size={15} />} onClick={() => setListOpen(!listOpen)} size="xs" title="Ẩn/hiện danh sách câu" variant="panel-toggle">
+          <Button active={listOpen} aria-label="Danh sách câu" icon={<ListOrdered size={15} />} onClick={() => setListOpen(!listOpen)} size="xs" title="Ẩn/hiện danh sách câu" variant="panel-toggle">
             <span className="hidden md:inline">Danh sách</span>
           </Button>
-          <Button icon={<ClipboardPaste size={15} />} onClick={() => setPasteOpen(true)} size="xs" title="Dán cả đề có sẵn (nhiều \\begin{ex}…\\end{ex})" variant="panel-toggle">
+          <Button aria-label="Dán đề" icon={<ClipboardPaste size={15} />} onClick={() => setPasteOpen(true)} size="xs" title="Dán cả đề có sẵn (nhiều \\begin{ex}…\\end{ex})" variant="panel-toggle">
             <span className="hidden md:inline">Dán đề</span>
           </Button>
-          <Button icon={<Download size={15} />} onClick={() => setExportOpen(true)} size="xs" title="Xuất .tex, in hoặc lưu PDF, trộn mã đề" variant="panel-toggle">
+          <Button aria-label="Xuất đề" icon={<Download size={15} />} onClick={() => setExportOpen(true)} size="xs" title="Xuất .tex, in hoặc lưu PDF, trộn mã đề" variant="panel-toggle">
             <span className="hidden md:inline">Xuất đề</span>
           </Button>
-          <Button icon={<Play size={15} />} onClick={() => store.setPresenting(true)} size="xs" title="Trình chiếu toàn màn hình (F5)" variant="primary">
+          <Button aria-label="Trình chiếu câu hỏi" icon={<Play size={15} />} onClick={() => store.setPresenting(true)} size="xs" title="Trình chiếu toàn màn hình (F5)" variant="primary">
             <span className="hidden sm:inline">Trình chiếu</span>
           </Button>
         </div>

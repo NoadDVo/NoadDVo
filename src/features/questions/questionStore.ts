@@ -1,3 +1,4 @@
+import { notify } from "../../core/dialogs/dialogService";
 import { create } from "zustand";
 
 import type { GeometryObjectRecord } from "../../core/geometry";
@@ -196,6 +197,7 @@ export const useQuestionStore = create<QuestionState>((set, get) => ({
 }));
 
 // Keep the deck between visits.
+let storageWarned = false;
 let timer: ReturnType<typeof setTimeout> | null = null;
 useQuestionStore.subscribe((state) => {
   if (typeof localStorage === "undefined") return;
@@ -205,7 +207,11 @@ useQuestionStore.subscribe((state) => {
       const { editMode, editorHeight, figures, fontSize, keysOpen, listOpen, presentDark, presentFontSize, questions } = state;
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ editMode, editorHeight, figures, fontSize, keysOpen, listOpen, presentDark, presentFontSize, questions }));
     } catch {
-      /* storage full or blocked: the deck still lives in the project file */
+      // Browser storage full (many figures): warn once, the project file (.ndv) still keeps everything.
+      if (!storageWarned) {
+        storageWarned = true;
+        notify("Bộ nhớ trình duyệt đã đầy nên câu hỏi chưa tự lưu được. Hãy lưu dự án (Dự án → Lưu) để không mất câu hỏi.", "error");
+      }
     }
   }, 400);
 });
