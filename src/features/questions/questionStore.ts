@@ -15,7 +15,19 @@ export type QuestionFigure = {
 
 export type QuestionDeck = { readonly questions: readonly QuestionItem[]; readonly figures: Readonly<Record<string, QuestionFigure>> };
 
+/** Drawing on the canvas for a question: insert a new figure, or update figure `figureId`. */
+export type PendingFigure = {
+  readonly questionId: string;
+  readonly placement: "side" | "center" | "cursor";
+  readonly cursor?: number;
+  readonly figureId?: string;
+};
+
 type QuestionState = QuestionDeck & {
+  readonly pendingFigure: PendingFigure | null;
+  readonly listOpen: boolean;
+  setPendingFigure: (pending: PendingFigure | null) => void;
+  setListOpen: (open: boolean) => void;
   readonly open: boolean;
   readonly presenting: boolean;
   readonly currentId: string | null;
@@ -60,7 +72,7 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 let counter = 0;
 const newId = () => `q${Date.now().toString(36)}${(counter += 1)}`;
 
-type Saved = QuestionDeck & { fontSize?: number; presentFontSize?: number; presentDark?: boolean; editorHeight?: number };
+type Saved = QuestionDeck & { listOpen?: boolean; fontSize?: number; presentFontSize?: number; presentDark?: boolean; editorHeight?: number };
 
 function load(): Saved | null {
   try {
@@ -119,6 +131,10 @@ export const useQuestionStore = create<QuestionState>((set, get) => ({
       return { questions };
     }),
   open: false,
+  listOpen: saved?.listOpen ?? true,
+  pendingFigure: null,
+  setPendingFigure: (pendingFigure) => set({ pendingFigure }),
+  setListOpen: (listOpen) => set({ listOpen }),
   presentDark: saved?.presentDark ?? false,
   presentFontSize: saved?.presentFontSize ?? 44,
   presenting: false,
@@ -157,8 +173,8 @@ useQuestionStore.subscribe((state) => {
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => {
     try {
-      const { editorHeight, figures, fontSize, presentDark, presentFontSize, questions } = state;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ editorHeight, figures, fontSize, presentDark, presentFontSize, questions }));
+      const { editorHeight, figures, fontSize, listOpen, presentDark, presentFontSize, questions } = state;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ editorHeight, figures, fontSize, listOpen, presentDark, presentFontSize, questions }));
     } catch {
       /* storage full or blocked: the deck still lives in the project file */
     }

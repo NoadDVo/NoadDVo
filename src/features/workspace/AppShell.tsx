@@ -2,6 +2,7 @@ import { useIsCompact } from "../../ui/hooks/useMediaQuery";
 import { MathKeyboard } from "../math-keyboard/MathKeyboard";
 import { LibraryDialog } from "../library/LibraryDialog";
 import { QuestionComposer } from "../questions/QuestionComposer";
+import { FigurePendingBar } from "../questions/FigurePendingBar";
 import { DialogHost } from "./layout/DialogHost";
 import { useEffect, type ReactNode } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
@@ -82,6 +83,7 @@ export function AppShell() {
         <DialogHost />
         <LibraryDialog />
         <QuestionComposer />
+        <FigurePendingBar />
         <MathKeyboard />
         <div className={clsx("relative min-h-0 flex-1", isBrutal ? "px-2 pb-2 sm:px-3 sm:pb-2.5" : "px-2 pb-2 sm:px-4 sm:pb-4")}>
           <div className={clsx("flex h-full min-h-0 w-full", isBrutal ? "gap-2.5" : "gap-4")}>

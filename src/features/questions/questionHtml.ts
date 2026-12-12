@@ -15,6 +15,10 @@ function visibleLength(text: string): number {
 export function optionColumns(question: ParsedQuestion): number {
   if (question.kind === "true-false") return 1;
   if (question.columns && [1, 2, 4].includes(question.columns)) return question.columns;
+  if (question.sideFigure) {
+    const longestBeside = Math.max(0, ...question.options.map((option) => visibleLength(option.text)));
+    return longestBeside <= 10 ? 2 : 1;
+  }
   const longest = Math.max(0, ...question.options.map((option) => visibleLength(option.text)));
   if (question.options.some((option) => /\\hinhve|tikzpicture/.test(option.text))) return 2;
   return longest <= 14 ? 4 : longest <= 34 ? 2 : 1;
@@ -49,6 +53,10 @@ export function questionToHtml(source: string, number: number, figures: Readonly
 
   if (question.kind === "short") {
     html += `<div class="ndv-q-short">Đáp số: <span class="ndv-q-short-box">${showAnswer && question.shortAnswer ? tex(question.shortAnswer) : "&nbsp;"}</span></div>`;
+  }
+
+  if (question.sideFigure) {
+    html = `<div class="ndv-immini"><div class="ndv-immini-text">${html}</div><div class="ndv-immini-fig">${tex(question.sideFigure)}</div></div>`;
   }
 
   if (reveal === "solution" && question.solution) {

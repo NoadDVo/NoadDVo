@@ -17,6 +17,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { ListOrdered } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import "katex/dist/katex.min.css";
@@ -25,9 +26,10 @@ import "./questions.css";
 import { useGeometryStore } from "../../app/store/geometryStore";
 import { useIsBrutalTheme } from "../../app/store/uiStore";
 import { notify } from "../../core/dialogs/dialogService";
-import { parseQuestion, splitExBlocks } from "../../core/questions/exParser";
+import { parseQuestion, placeFigure, splitExBlocks, type FigurePlacement } from "../../core/questions/exParser";
 import { Button } from "../../ui/primitives";
 import { QuestionPresenter } from "./QuestionPresenter";
+import { attachCanvasFigure, startDrawing } from "./figureActions";
 import { deckToExBlocks, deckToTex, downloadText, figureFromCanvas, printDeck } from "./questionExport";
 import { answerKey, questionToHtml } from "./questionHtml";
 import { currentDeck, NEW_CHOICE_QUESTION, useQuestionStore } from "./questionStore";
@@ -52,7 +54,7 @@ const MATH_SNIPPETS: readonly Snippet[] = [
   { label: "√", text: "\\sqrt{§}", title: "Căn bậc hai" },
   { label: "xⁿ", text: "^{§}", title: "Số mũ" },
   { label: "xₙ", text: "_{§}", title: "Chỉ số dưới" },
-  { label: "AB⃗", text: "\\overrightarrow{§}", title: "Vectơ" },
+  { label: "vectơ", text: "\\overrightarrow{§}", title: "Vectơ" },
   { label: "∠", text: "\\widehat{§}", title: "Góc (mũ)" },
   { label: "{ hệ", text: "\\begin{cases}\n\t§ \\\\\n\t\n\\end{cases}", title: "Hệ phương trình" },
   { label: "°", text: "^\\circ", title: "Độ" },
@@ -99,7 +101,9 @@ function ComposerScreen() {
   const current = questions.find((question) => question.id === currentId) ?? questions[0]!;
   const index = questions.findIndex((question) => question.id === current.id);
   const editor = useRef<HTMLTextAreaElement>(null);
-  const [listOpen, setListOpen] = useState(() => typeof window === "undefined" || window.innerWidth >= 900);
+  const listOpen = useQuestionStore((state) => state.listOpen);
+  const setListOpen = store.setListOpen;
+  const [figureMenu, setFigureMenu] = useState(false);
   const [pasteOpen, setPasteOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [editorOpen, setEditorOpen] = useState(true);
@@ -133,15 +137,13 @@ function ComposerScreen() {
     });
   };
 
-  const insertFigure = () => {
-    const figure = figureFromCanvas();
-    if (!figure) {
-      notify("Khung vẽ đang trống. Bấm “Về khung vẽ”, vẽ hình (hoặc chọn Hình mẫu) rồi quay lại bấm nút này.", "info");
-      return;
+  const insertFigure = (placement: FigurePlacement) => {
+    setFigureMenu(false);
+    const cursor = editor.current?.selectionStart;
+    if (!attachCanvasFigure(current.id, placement, cursor)) {
+      // Nothing drawn yet: go to the canvas, the bar there brings the figure back.
+      startDrawing({ placement, questionId: current.id, ...(cursor !== undefined ? { cursor } : {}) });
     }
-    const id = store.saveFigure(figure);
-    insert(`\\hinhve{${id}}§`);
-    notify(`Đã chèn hình ${id}.`, "success");
   };
 
   const startDrag = (event: React.PointerEvent) => {
@@ -173,13 +175,16 @@ function ComposerScreen() {
           <Button icon={showAnswers ? <Eye size={15} /> : <EyeOff size={15} />} onClick={() => store.setShowAnswers(!showAnswers)} size="xs" title="Hiện/ẩn đáp án và lời giải ở phần xem trước" variant="panel-toggle">
             <span className="hidden md:inline">{showAnswers ? "Đang hiện đáp án" : "Đang ẩn đáp án"}</span>
           </Button>
+          <Button active={listOpen} icon={<ListOrdered size={15} />} onClick={() => setListOpen(!listOpen)} size="xs" title="Ẩn/hiện danh sách câu" variant="panel-toggle">
+            <span className="hidden md:inline">Danh sách</span>
+          </Button>
           <Button icon={<ClipboardPaste size={15} />} onClick={() => setPasteOpen(true)} size="xs" title="Dán cả đề có sẵn (nhiều \\begin{ex}…\\end{ex})" variant="panel-toggle">
             <span className="hidden md:inline">Dán đề</span>
           </Button>
           <Button icon={<Download size={15} />} onClick={() => setExportOpen(true)} size="xs" title="Xuất .tex, in hoặc lưu PDF, trộn mã đề" variant="panel-toggle">
             <span className="hidden md:inline">Xuất đề</span>
           </Button>
-          <Button active icon={<Play size={15} />} onClick={() => store.setPresenting(true)} size="xs" title="Trình chiếu toàn màn hình (F5)" variant="primary">
+          <Button icon={<Play size={15} />} onClick={() => store.setPresenting(true)} size="xs" title="Trình chiếu toàn màn hình (F5)" variant="primary">
             <span className="hidden sm:inline">Trình chiếu</span>
           </Button>
         </div>
@@ -203,9 +208,6 @@ function ComposerScreen() {
                 <Plus size={13} />
               </button>
               <span className="w-9 text-right tabular-nums">{fontSize}px</span>
-              <button className={clsx(chip, "lg:hidden")} onClick={() => setListOpen(!listOpen)} type="button">
-                Danh sách
-              </button>
             </div>
           </div>
           <div className="min-h-0 flex-1 overflow-auto px-3 py-3 sm:px-8 sm:py-5">
@@ -224,9 +226,11 @@ function ComposerScreen() {
                   {snippet.label}
                 </button>
               ))}
-              <button className={clsx(chip, "inline-flex items-center gap-1")} onClick={insertFigure} title="Chèn hình đang vẽ trên khung vẽ vào câu hỏi" type="button">
-                <ImageIcon size={13} /> Chèn hình đang vẽ
-              </button>
+              <span className="relative shrink-0">
+                <button aria-expanded={figureMenu} className={clsx(chip, "inline-flex items-center gap-1 !bg-arctic-primary/70")} onClick={() => setFigureMenu(!figureMenu)} title="Đưa hình vẽ vào câu hỏi" type="button">
+                  <ImageIcon size={13} /> Chèn hình ▾
+                </button>
+              </span>
               <span className="mx-1 h-5 w-px shrink-0 bg-arctic-border/50" />
               {MATH_SNIPPETS.map((snippet) => (
                 <button className={chip} key={snippet.text} onClick={() => insert(snippet.text)} title={`${snippet.title}: ${snippet.text.replace("§", "")}`} type="button">
@@ -234,6 +238,22 @@ function ComposerScreen() {
                 </button>
               ))}
             </div>
+            {figureMenu ? (
+              <div className={clsx("mx-2 mb-1.5 grid gap-1 p-1.5 text-[12px] sm:grid-cols-2", isBrutal ? "border-[1.5px] border-arctic-border bg-arctic-surface" : "rounded-control border border-arctic-border/60 bg-arctic-raised")} role="menu">
+                <MenuItem onClick={() => insertFigure("side")} title="\\immini{đề + phương án}{hình}">Hình đang vẽ → bên phải đề</MenuItem>
+                <MenuItem onClick={() => insertFigure("center")} title="\\begin{center}\\hinhve{…}\\end{center} trước các phương án">Hình đang vẽ → giữa, dưới đề</MenuItem>
+                <MenuItem onClick={() => insertFigure("cursor")} title="Đặt \\hinhve{…} đúng chỗ con trỏ trong khung gõ">Hình đang vẽ → tại con trỏ</MenuItem>
+                <MenuItem
+                  onClick={() => {
+                    setFigureMenu(false);
+                    startDrawing({ placement: "side", questionId: current.id });
+                  }}
+                  title="Sang khung vẽ; vẽ xong bấm “Đưa vào câu” ở thanh phía trên"
+                >
+                  Sang khung vẽ để vẽ hình mới…
+                </MenuItem>
+              </div>
+            ) : null}
             {editorOpen ? (
               <textarea
                 aria-label="Mã LaTeX của câu hỏi"
@@ -259,7 +279,7 @@ function ComposerScreen() {
           <aside className={clsx("flex w-[260px] shrink-0 flex-col max-lg:absolute max-lg:bottom-0 max-lg:right-0 max-lg:top-14 max-lg:z-10 max-lg:shadow-2xl", isBrutal ? "border-l-[1.5px] border-arctic-border bg-arctic-surface" : "border-l border-arctic-border/40 bg-arctic-surface")}>
             <div className="flex items-center gap-1 px-2 py-2">
               <span className="text-[12px] font-bold">Danh sách câu</span>
-              <button aria-label="Đóng danh sách" className="ml-auto p-1 lg:hidden" onClick={() => setListOpen(false)} type="button">
+              <button aria-label="Ẩn danh sách" className="ml-auto p-1" onClick={() => setListOpen(false)} title="Ẩn danh sách" type="button">
                 <X size={14} />
               </button>
             </div>
@@ -270,13 +290,17 @@ function ComposerScreen() {
                     className={clsx(
                       "mb-1 w-full px-2 py-1.5 text-left text-[12px]",
                       isBrutal ? "border-[1.5px]" : "rounded-control border",
-                      question.id === current.id ? (isBrutal ? "border-arctic-border bg-arctic-primary" : "border-arctic-border bg-arctic-active") : "border-transparent hover:bg-arctic-raised",
+                      question.id === current.id
+                        ? isBrutal
+                          ? "border-arctic-border bg-arctic-primary text-arctic-text"
+                          : "border-arctic-border/60 bg-arctic-raised text-arctic-text ring-2 ring-arctic-border/40"
+                        : "border-transparent hover:bg-arctic-raised",
                     )}
                     onClick={() => store.select(question.id)}
                     type="button"
                   >
-                    <span className="font-bold">Câu {position + 1}</span> <span className="text-arctic-muted">· {kindName(question.source)} · {answerKey(question.source)}</span>
-                    <span className="block truncate text-arctic-muted">{preview(question.source)}</span>
+                    <span className="font-bold">Câu {position + 1}</span> <span className="opacity-70">· {kindName(question.source)}{keyText(question.source)}</span>
+                    <span className="block truncate opacity-70">{preview(question.source)}</span>
                   </button>
                 </li>
               ))}
@@ -338,14 +362,26 @@ function FigureShelf() {
           <button
             className="ml-auto rounded-control px-1.5 py-0.5 hover:bg-arctic-raised"
             onClick={() => {
+              const state = useQuestionStore.getState();
               useGeometryStore.getState().setObjects(Object.values(figure.objects), `Sửa hình ${figure.id}`, []);
-              useQuestionStore.getState().setOpen(false);
-              notify(`Đang sửa hình ${figure.id}. Sửa xong, mở lại Soạn câu hỏi và bấm “Cập nhật” ở hình ${figure.id}.`, "info");
+              startDrawing({ figureId: figure.id, placement: "center", questionId: state.currentId ?? state.questions[0]!.id });
             }}
             title="Mở hình này trên khung vẽ để sửa"
             type="button"
           >
             Sửa
+          </button>
+          <button
+            className="rounded-control px-1.5 py-0.5 hover:bg-arctic-raised"
+            onClick={() => {
+              const state = useQuestionStore.getState();
+              const question = state.questions.find((item) => item.id === state.currentId);
+              if (question) state.update(question.id, placeFigure(question.source, figure.id, "center"));
+            }}
+            title="Chèn hình này vào câu đang soạn"
+            type="button"
+          >
+            Chèn
           </button>
           <button
             className="inline-flex items-center gap-0.5 rounded-control px-1.5 py-0.5 hover:bg-arctic-raised"
@@ -471,6 +507,19 @@ function ExportDialog({ onClose }: { readonly onClose: () => void }) {
       <p className="text-[11px] text-arctic-muted">Tệp .tex dùng gói ex_test và \usepackage[utf8]{"{vietnam}"}. Hình chèn từ khung vẽ được ghi thành TikZ thật.</p>
     </Modal>
   );
+}
+
+function MenuItem({ onClick, title, children }: { readonly onClick: () => void; readonly title: string; readonly children: ReactNode }) {
+  return (
+    <button className="rounded-control px-2 py-1.5 text-left hover:bg-arctic-primary/40" onClick={onClick} role="menuitem" title={title} type="button">
+      {children}
+    </button>
+  );
+}
+
+function keyText(source: string): string {
+  if (parseQuestion(source).kind === "essay") return "";
+  return ` · ${answerKey(source).replace(/\$/g, "")}`;
 }
 
 function kindName(source: string): string {

@@ -1,5 +1,5 @@
 import { assert, assertEqual } from "../assert";
-import { parseQuestion, reorderOptions, splitExBlocks } from "../../core/questions/exParser";
+import { parseQuestion, placeFigure, reorderOptions, splitExBlocks } from "../../core/questions/exParser";
 import { latexToHtml } from "../../core/questions/latexHtml";
 import { answerKey, optionColumns, questionToHtml } from "../../features/questions/questionHtml";
 import { arrangeQuestions, deckToTex } from "../../features/questions/questionExport";
@@ -58,4 +58,23 @@ export function runQuestionTests(): void {
   assert(tex.includes("\\draw (0,0)--(1,1)") && !tex.includes("\\hinhve"), "figures become TikZ");
   assert(tex.includes("MÃ ĐỀ 101") && tex.includes("Đáp án"), "code and answer key");
   assertEqual(arrangeQuestions(deck, { code: "101", shuffleOptions: true, shuffleQuestions: true }).join("|"), arrangeQuestions(deck, { code: "101", shuffleOptions: true, shuffleQuestions: true }).join("|"), "same code, same shuffle");
+
+  // \immini{đề + \choice…}{hình}: options stay readable, the figure goes beside.
+  const side = parseQuestion(String.raw`\begin{ex}\immini{Tính góc $A$. \choice {\True $30^\circ$}{$45^\circ$}{$60^\circ$}{$90^\circ$}}{\hinhve{H1}} \loigiai{x}\end{ex}`);
+  assertEqual(side.kind, "choice", "options inside \\immini are found");
+  assertEqual(side.options.length, 4, "four options inside \\immini");
+  assertEqual(side.sideFigure, "\\hinhve{H1}", "the figure of \\immini");
+  assertEqual(side.body, "Tính góc $A$.", "statement inside \\immini");
+  assert(questionToHtml(String.raw`\begin{ex}\immini{Đề \choice{a}{b}{c}{d}}{\hinhve{H1}}\end{ex}`, 1, { H1: { id: "H1", objects: {}, svg: "<svg id='f'></svg>", tikz: "" } }, "none").includes("id='f'"), "side figure rendered");
+
+  const placedSide = placeFigure(CHOICE, "H7", "side");
+  const parsedSide = parseQuestion(placedSide);
+  assertEqual(parsedSide.sideFigure, "\\hinhve{H7}", "placing beside wraps the question in \\immini");
+  assertEqual(answerKey(placedSide), "B", "answer kept after placing a figure");
+  assert(parsedSide.solution !== null, "solution stays outside \\immini");
+  const replaced = placeFigure(placedSide, "H8", "side");
+  assert(replaced.includes("H8") && !replaced.includes("H7"), "placing again replaces the figure beside");
+  const centered = placeFigure(CHOICE, "H9", "center");
+  assert(parseQuestion(centered).body.includes("\\hinhve{H9}"), "centered figure goes into the statement");
+  assert(parseQuestion(placeFigure(CHOICE, "H5", "cursor", CHOICE.length)).body.includes("H5"), "a cursor after \\end{ex} falls back to the statement");
 }

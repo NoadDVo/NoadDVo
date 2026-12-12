@@ -21,6 +21,8 @@ export type ParsedQuestion = {
   readonly columns: number | null;
   readonly shortAnswer: string | null;
   readonly solution: string | null;
+  /** ex_test's \immini{đề + phương án}{hình}: the figure shown beside the whole question. */
+  readonly sideFigure: string | null;
 };
 
 /** Removes % comments (not \%), keeping line breaks. */
@@ -94,26 +96,44 @@ export function parseQuestion(source: string): ParsedQuestion {
   const solution = solutionGroup ? solutionGroup.content.trim() : null;
   const main = solutionAt >= 0 ? inner.slice(0, solutionAt) + (solutionGroup ? inner.slice(solutionGroup.end) : "") : inner;
 
+  // \immini{đề … \choice{…}…}{hình}: the options live inside the left column.
+  const immini = findCommand(main, "immini");
+  if (immini >= 0) {
+    const left = readGroup(main, immini + "\\immini".length);
+    const right = left ? readGroup(main, left.end) : null;
+    if (left && right && /\\(choiceTF|choice|shortans)(?![A-Za-z])/.test(left.content)) {
+      const inside = parseParts(left.content, solution);
+      const before = main.slice(0, immini).trim();
+      const after = main.slice(right.end).trim();
+      return { ...inside, body: [before, inside.body, after].filter(Boolean).join("\n"), sideFigure: right.content.trim() };
+    }
+  }
+
+  return parseParts(main, solution);
+}
+
+function parseParts(main: string, solution: string | null): ParsedQuestion {
+  const sideFigure = null;
   const tf = findCommand(main, "choiceTF");
   const choice = findCommand(main, "choice");
   const short = findCommand(main, "shortans");
 
   if (tf >= 0) {
     const read = readOptions(main, tf, "choiceTF".length);
-    return { body: main.slice(0, tf).trim(), columns: read.columns, kind: "true-false", options: read.options, shortAnswer: null, solution };
+    return { body: main.slice(0, tf).trim(), columns: read.columns, kind: "true-false", options: read.options, shortAnswer: null, sideFigure, solution };
   }
   if (choice >= 0) {
     const read = readOptions(main, choice, "choice".length);
-    return { body: main.slice(0, choice).trim(), columns: read.columns, kind: "choice", options: read.options, shortAnswer: null, solution };
+    return { body: main.slice(0, choice).trim(), columns: read.columns, kind: "choice", options: read.options, shortAnswer: null, sideFigure, solution };
   }
   if (short >= 0) {
     let i = short + "\\shortans".length;
     const optional = readOptional(main, i);
     if (optional) i = optional.end;
     const group = readGroup(main, i);
-    return { body: main.slice(0, short).trim(), columns: null, kind: "short", options: [], shortAnswer: group?.content.trim() ?? "", solution };
+    return { body: main.slice(0, short).trim(), columns: null, kind: "short", options: [], shortAnswer: group?.content.trim() ?? "", sideFigure, solution };
   }
-  return { body: main.trim(), columns: null, kind: "essay", options: [], shortAnswer: null, solution };
+  return { body: main.trim(), columns: null, kind: "essay", options: [], shortAnswer: null, sideFigure, solution };
 }
 
 /** Splits a pasted exam into its \begin{ex}…\end{ex} blocks (the whole text if there are none). */
@@ -149,4 +169,55 @@ export function reorderOptions(source: string, order: readonly number[]): string
   const head = clean.slice(0, i);
   const rebuilt = order.map((index) => `\n    {${groups[index]}}`).join("");
   return `${head}${rebuilt}${clean.slice(end)}`;
+}
+
+export type FigurePlacement = "side" | "center" | "cursor";
+
+/**
+ * Puts \hinhve{id} into a question where ex_test expects it:
+ *  - side: \immini{đề + phương án}{\hinhve{id}} (replaces the figure of an existing \immini);
+ *  - center: a centred figure under the statement, before the options;
+ *  - cursor: at `cursor` when it lies inside the ex block, otherwise like center.
+ */
+export function placeFigure(source: string, id: string, placement: FigurePlacement, cursor?: number): string {
+  const figure = `\\hinhve{${id}}`;
+  const begin = source.indexOf("\\begin{ex}");
+  const contentStart = begin >= 0 ? begin + "\\begin{ex}".length : 0;
+  const endAt = source.lastIndexOf("\\end{ex}");
+  const contentEnd = endAt >= 0 ? endAt : source.length;
+
+  if (placement === "cursor" && cursor !== undefined && cursor >= contentStart && cursor <= contentEnd) {
+    return source.slice(0, cursor) + figure + source.slice(cursor);
+  }
+
+  if (placement === "side") {
+    const immini = findCommand(source, "immini");
+    if (immini >= 0) {
+      const left = readGroup(source, immini + "\\immini".length);
+      const right = left ? readGroup(source, left.end) : null;
+      if (left && right) {
+        const rightStart = source.indexOf("{", left.end);
+        return `${source.slice(0, rightStart)}{${figure}}${source.slice(right.end)}`;
+      }
+    }
+    // Wrap the statement and its options (everything before \loigiai) in \immini.
+    const solution = findCommand(source, "loigiai", contentStart);
+    const wrapEnd = solution >= 0 && solution < contentEnd ? solution : contentEnd;
+    const inner = source.slice(contentStart, wrapEnd).replace(/^\s*\n/, "").replace(/\s+$/, "");
+    const indent = /^[ \t]*/.exec(inner)?.[0] ?? "\t";
+    return `${source.slice(0, contentStart)}\n${indent}\\immini{${inner.trim()}\n${indent}}{\n${indent}\t${figure}\n${indent}}\n${indent}${source.slice(wrapEnd).replace(/^\s+/, "")}`;
+  }
+
+  // center: just before the options / answer / solution / \end{ex}.
+  const anchors = ["choiceTF", "choice", "shortans", "loigiai"].map((name) => findCommand(source, name, contentStart)).filter((index) => index >= 0 && index < contentEnd);
+  const at = anchors.length > 0 ? Math.min(...anchors) : contentEnd;
+  const lineStart = source.lastIndexOf("\n", at - 1) + 1;
+  const insertAt = /^\s*$/.test(source.slice(lineStart, at)) ? lineStart : at;
+  const indent = /^[ \t]*/.exec(source.slice(lineStart))?.[0] ?? "\t";
+  return `${source.slice(0, insertAt)}${indent}\\begin{center}${figure}\\end{center}\n${source.slice(insertAt)}`;
+}
+
+/** Whether the question already shows figure `id`. */
+export function usesFigure(source: string, id: string): boolean {
+  return source.includes(`\\hinhve{${id}}`);
 }
