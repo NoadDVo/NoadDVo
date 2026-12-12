@@ -1,3 +1,4 @@
+import { currentDeck, useQuestionStore } from "../../features/questions/questionStore";
 import { notify, requestValues } from "../dialogs/dialogService";
 import { useGeometryStore } from "../../app/store/geometryStore";
 import { useUiStore } from "../../app/store/uiStore";
@@ -45,6 +46,7 @@ function createSnapshot(): ProjectRuntimeSnapshot {
     theme: ui.theme,
     tikzOptions: getTikzOptions(ui.tikzMode),
     viewport: viewport.viewport,
+    questions: currentDeck(),
   };
 }
 
@@ -212,6 +214,9 @@ export class ProjectManager {
     viewport.setViewportState(document.viewport, document.settings);
     ui.setTheme(document.theme);
     ui.setTikzMode(document.tikzOptions.mode);
+    if (document.questions && Array.isArray(document.questions.questions)) {
+      useQuestionStore.getState().loadDeck(document.questions);
+    }
     this.setCurrentProject(document.project);
   }
 

@@ -12,7 +12,8 @@ import { ProjectMenu } from "./ProjectMenu";
 import { ProjectDialogs } from "./ProjectDialogs";
 import { ThemeGroup } from "./ThemeGroup";
 import { UndoRedoGroup } from "./UndoRedoGroup";
-import { LayoutTemplate, PanelRight } from "lucide-react";
+import { FileQuestion, LayoutTemplate, PanelRight } from "lucide-react";
+import { useQuestionStore } from "../../questions/questionStore";
 import { useLibraryStore } from "../../library/libraryStore";
 
 export function TopBar() {
@@ -39,6 +40,17 @@ export function TopBar() {
         <UndoRedoGroup />
 
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          <Button
+            aria-label="Soạn câu hỏi"
+            className="max-sm:w-9 max-sm:px-0"
+            icon={<FileQuestion size={15} strokeWidth={2.2} />}
+            onClick={() => useQuestionStore.getState().setOpen(true)}
+            size="xs"
+            title="Soạn câu hỏi bằng LaTeX (ex_test) và trình chiếu cho học sinh"
+            variant="panel-toggle"
+          >
+            <span className="hidden lg:inline">Soạn câu hỏi</span>
+          </Button>
           <Button
             className="max-sm:w-9 max-sm:px-0"
         aria-label="Hình mẫu"

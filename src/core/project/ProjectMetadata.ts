@@ -1,3 +1,4 @@
+import type { QuestionDeck } from "../../features/questions/questionStore";
 import type { GeometryObject, GeometryObjectRecord } from "../geometry";
 import type { Viewport } from "../geometry/viewport";
 import type { TikzOptions } from "../tikz";
@@ -28,6 +29,8 @@ export type NoadDVoProjectDocument = {
   readonly theme: ProjectTheme;
   readonly objects: readonly GeometryObject[];
   readonly selection: readonly string[];
+  /** Questions composed in "Soạn câu hỏi" (optional: older files have none). */
+  readonly questions?: QuestionDeck;
   readonly metadata: {
     readonly format: "noaddvo.geometry.project";
     readonly schemaVersion: typeof PROJECT_VERSION;
@@ -41,6 +44,7 @@ export type ProjectRuntimeSnapshot = {
   readonly theme: ProjectTheme;
   readonly tikzOptions: TikzOptions;
   readonly viewport: Viewport;
+  readonly questions?: QuestionDeck;
 };
 
 let metadataCounter = 0;

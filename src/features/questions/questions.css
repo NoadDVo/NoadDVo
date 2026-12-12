@@ -1,0 +1,148 @@
+/* Question rendering: shared by the composer preview, the projector view and print. */
+.ndv-q {
+  font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  letter-spacing: normal;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.ndv-q .katex {
+  font-size: 1.05em;
+}
+.ndv-q .ndv-q-number {
+  color: var(--ndv-q-accent, #1d4ed8);
+  margin-right: 0.25em;
+}
+.ndv-q .ndv-par {
+  display: block;
+  height: 0.5em;
+}
+.ndv-q .ndv-display {
+  margin: 0.35em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.ndv-q .ndv-display .katex-display {
+  margin: 0;
+}
+.ndv-q .ndv-center {
+  text-align: center;
+}
+.ndv-q .ndv-list {
+  margin: 0.2em 0 0.2em 1.4em;
+}
+.ndv-q ul.ndv-list {
+  list-style: disc;
+}
+.ndv-q ol.ndv-list {
+  list-style: decimal;
+}
+.ndv-q .ndv-hfill {
+  display: inline-block;
+  flex: 1;
+  min-width: 1em;
+}
+.ndv-q .ndv-immini {
+  align-items: flex-start;
+  display: flex;
+  gap: 1em;
+}
+.ndv-q .ndv-immini-text {
+  flex: 1 1 60%;
+  min-width: 0;
+}
+.ndv-q .ndv-immini-fig {
+  flex: 0 1 38%;
+  text-align: center;
+}
+.ndv-q .ndv-figure {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+}
+.ndv-q .ndv-figure svg {
+  height: auto;
+  max-height: 11em;
+  max-width: 100%;
+  width: auto;
+}
+.ndv-q .ndv-center .ndv-figure svg,
+.ndv-q .ndv-q-body > .ndv-figure svg {
+  max-height: 13em;
+}
+.ndv-q .ndv-figure-missing {
+  border: 1px dashed currentColor;
+  border-radius: 6px;
+  display: inline-block;
+  font-size: 0.7em;
+  opacity: 0.6;
+  padding: 0.3em 0.6em;
+}
+.ndv-q .ndv-tex-error {
+  color: #dc2626;
+}
+.ndv-q .ndv-q-options {
+  display: grid;
+  gap: 0.25em 1.2em;
+  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+  margin-top: 0.45em;
+}
+.ndv-q .ndv-q-option {
+  border-radius: 0.35em;
+  padding: 0.1em 0.35em;
+  transition: background-color 0.2s;
+}
+.ndv-q .ndv-q-letter {
+  color: var(--ndv-q-accent, #1d4ed8);
+}
+.ndv-q .ndv-q-option.is-correct {
+  background: rgba(22, 163, 74, 0.16);
+  box-shadow: inset 0 0 0 2px rgba(22, 163, 74, 0.7);
+}
+.ndv-q .ndv-q-tf {
+  border-collapse: collapse;
+  margin-top: 0.45em;
+  width: 100%;
+}
+.ndv-q .ndv-q-tf th,
+.ndv-q .ndv-q-tf td {
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  padding: 0.15em 0.45em;
+}
+.ndv-q .ndv-q-tf th {
+  font-size: 0.8em;
+}
+.ndv-q .ndv-q-tf td:nth-child(n + 2),
+.ndv-q .ndv-q-tf th:nth-child(n + 2) {
+  text-align: center;
+  width: 3.4em;
+}
+.ndv-q .ndv-q-tick {
+  color: #16a34a;
+  font-weight: 800;
+}
+.ndv-q .ndv-q-short {
+  margin-top: 0.45em;
+}
+.ndv-q .ndv-q-short-box {
+  border: 2px solid color-mix(in srgb, currentColor 40%, transparent);
+  border-radius: 0.3em;
+  display: inline-block;
+  min-width: 5em;
+  padding: 0 0.5em;
+}
+.ndv-q .ndv-q-solution {
+  border-left: 4px solid #16a34a;
+  margin-top: 0.7em;
+  padding-left: 0.6em;
+}
+@media (max-width: 640px) {
+  .ndv-q .ndv-q-options {
+    grid-template-columns: repeat(min(var(--cols, 4), 2), minmax(0, 1fr));
+  }
+  .ndv-q .ndv-immini {
+    flex-direction: column;
+  }
+}
+.ndv-present-dark .ndv-figure svg {
+  filter: invert(1) hue-rotate(180deg);
+}

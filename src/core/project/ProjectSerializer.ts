@@ -44,6 +44,7 @@ export function createProjectDocument(
     tikzOptions,
     version: PROJECT_VERSION,
     viewport: snapshot.viewport,
+    ...(snapshot.questions ? { questions: snapshot.questions } : {}),
   };
 }
 

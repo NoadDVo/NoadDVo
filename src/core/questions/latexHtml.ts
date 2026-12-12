@@ -1,0 +1,227 @@
+import katex from "katex";
+
+import { readGroup, stripComments } from "./exParser";
+
+/**
+ * LaTeX as teachers type it in a question (Vietnamese text, $…$ math, \textbf,
+ * itemize, \immini, figures) → HTML. Math goes through KaTeX; the rest is a
+ * small, forgiving reader that never throws.
+ */
+export type FigureResolver = (id: string) => string | null;
+
+const MATH_ENVS = new Set(["align", "align*", "gather", "gather*", "equation", "equation*", "eqnarray", "eqnarray*", "cases", "array", "matrix", "pmatrix", "bmatrix", "vmatrix", "aligned", "multline", "multline*"]);
+
+const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+function math(tex: string, display: boolean): string {
+  try {
+    return katex.renderToString(tex, { displayMode: display, output: "html", strict: "ignore", throwOnError: false, trust: false });
+  } catch {
+    return `<code class="ndv-tex-error">${escapeHtml(tex)}</code>`;
+  }
+}
+
+/** Index just after the \end{name} matching a \begin{name} that starts at `from`. */
+function findEnd(source: string, name: string, from: number): { readonly inner: string; readonly end: number } | null {
+  const begin = `\\begin{${name}}`;
+  const end = `\\end{${name}}`;
+  let depth = 0;
+  let i = from;
+  while (i < source.length) {
+    if (source.startsWith(begin, i)) {
+      depth += 1;
+      i += begin.length;
+      continue;
+    }
+    if (source.startsWith(end, i)) {
+      depth -= 1;
+      if (depth === 0) return { end: i + end.length, inner: source.slice(from + begin.length, i) };
+      i += end.length;
+      continue;
+    }
+    i += 1;
+  }
+  return null;
+}
+
+const SIMPLE_TEXT: Readonly<Record<string, string>> = {
+  quad: "&emsp;", qquad: "&emsp;&emsp;", ",": "&thinsp;", ";": "&ensp;", " ": " ", "%": "%", "&": "&amp;", "_": "_", "#": "#", "{": "{", "}": "}", "$": "$",
+  dots: "…", ldots: "…", hfill: '<span class="ndv-hfill"></span>', newline: "<br>", par: "<br>", LaTeX: "LaTeX", TeX: "TeX",
+};
+const WRAP: Readonly<Record<string, [string, string]>> = {
+  textbf: ["<b>", "</b>"], textit: ["<i>", "</i>"], emph: ["<i>", "</i>"], underline: ["<u>", "</u>"], text: ["", ""], textrm: ["", ""], mbox: ["", ""],
+  textsc: ['<span style="font-variant:small-caps">', "</span>"], texttt: ["<code>", "</code>"], textcolor: ["", ""],
+};
+const DROP_WITH_ARG = new Set(["vspace", "hspace", "vspace*", "hspace*", "label", "setlength"]);
+const DROP = new Set(["noindent", "centering", "medskip", "smallskip", "bigskip", "indent", "item", "small", "large", "Large", "normalsize", "footnotesize"]);
+
+export function latexToHtml(source: string, figures: FigureResolver = () => null): string {
+  return render(stripComments(source), figures)
+    .replace(/(?:\s*\n\s*){2,}/g, '<span class="ndv-par"></span>')
+    .replace(/\n/g, " ");
+}
+
+function render(src: string, figures: FigureResolver): string {
+  let out = "";
+  let i = 0;
+
+  while (i < src.length) {
+    const char = src[i]!;
+
+    // Display math: $$…$$, \[…\]
+    if (src.startsWith("$$", i)) {
+      const close = src.indexOf("$$", i + 2);
+      if (close > 0) {
+        out += `<div class="ndv-display">${math(src.slice(i + 2, close), true)}</div>`;
+        i = close + 2;
+        continue;
+      }
+    }
+    if (src.startsWith("\\[", i)) {
+      const close = src.indexOf("\\]", i + 2);
+      if (close > 0) {
+        out += `<div class="ndv-display">${math(src.slice(i + 2, close), true)}</div>`;
+        i = close + 2;
+        continue;
+      }
+    }
+    // Inline math: $…$, \(…\)
+    if (char === "$") {
+      let close = i + 1;
+      while (close < src.length && !(src[close] === "$" && src[close - 1] !== "\\")) close += 1;
+      if (close < src.length) {
+        out += math(src.slice(i + 1, close), false);
+        i = close + 1;
+        continue;
+      }
+    }
+    if (src.startsWith("\\(", i)) {
+      const close = src.indexOf("\\)", i + 2);
+      if (close > 0) {
+        out += math(src.slice(i + 2, close), false);
+        i = close + 2;
+        continue;
+      }
+    }
+
+    if (char === "\\") {
+      // Environments
+      const env = /^\\begin\{([^}]+)\}/.exec(src.slice(i));
+      if (env) {
+        const name = env[1]!;
+        const found = findEnd(src, name, i);
+        if (found) {
+          out += environment(name, found.inner, figures);
+          i = found.end;
+          continue;
+        }
+      }
+
+      const command = /^\\([A-Za-z]+\*?|.)/.exec(src.slice(i));
+      if (command) {
+        const name = command[1]!;
+        let j = i + command[0].length;
+
+        if (name === "\\") {
+          // \\ (optionally \\[2mm])
+          const skip = /^\[[^\]]*\]/.exec(src.slice(j));
+          out += "<br>";
+          i = j + (skip ? skip[0].length : 0);
+          continue;
+        }
+        if (name in SIMPLE_TEXT) {
+          out += SIMPLE_TEXT[name];
+          i = j;
+          if (/^[A-Za-z]/.test(name) && src[i] === " ") i += 1;
+          continue;
+        }
+        if (name === "textcolor" || name === "color") {
+          const color = readGroup(src, j);
+          if (color) j = color.end;
+          if (name === "color") {
+            i = j;
+            continue;
+          }
+          const body = readGroup(src, j);
+          if (body) {
+            out += `<span style="color:${escapeHtml(color?.content ?? "inherit").replace(/[^#\w]/g, "")}">${render(body.content, figures)}</span>`;
+            i = body.end;
+            continue;
+          }
+        }
+        if (name in WRAP) {
+          const body = readGroup(src, j);
+          if (body) {
+            const [open, close] = WRAP[name]!;
+            out += open + render(body.content, figures) + close;
+            i = body.end;
+            continue;
+          }
+        }
+        if (name === "immini" || name === "impicinpar") {
+          const left = readGroup(src, j);
+          const right = left ? readGroup(src, left.end) : null;
+          if (left && right) {
+            out += `<div class="ndv-immini"><div class="ndv-immini-text">${render(left.content, figures)}</div><div class="ndv-immini-fig">${render(right.content, figures)}</div></div>`;
+            i = right.end;
+            continue;
+          }
+        }
+        if (name === "hinhve") {
+          const id = readGroup(src, j);
+          if (id) {
+            const svg = figures(id.content.trim());
+            out += svg ? `<span class="ndv-figure">${svg}</span>` : `<span class="ndv-figure-missing">[Chưa có hình ${escapeHtml(id.content)}]</span>`;
+            i = id.end;
+            continue;
+          }
+        }
+        if (DROP_WITH_ARG.has(name)) {
+          const arg = readGroup(src, j);
+          i = arg ? arg.end : j;
+          continue;
+        }
+        if (DROP.has(name)) {
+          i = j;
+          continue;
+        }
+        // Lone math commands typed outside $…$ (\alpha, \Delta…): show them as math.
+        out += math(`\\${name}`, false);
+        i = j;
+        continue;
+      }
+    }
+
+    if (char === "~") {
+      out += "&nbsp;";
+      i += 1;
+      continue;
+    }
+    if (char === "{" || char === "}") {
+      i += 1;
+      continue;
+    }
+
+    out += escapeHtml(char);
+    i += 1;
+  }
+
+  return out;
+}
+
+function environment(name: string, inner: string, figures: FigureResolver): string {
+  if (MATH_ENVS.has(name)) {
+    return `<div class="ndv-display">${math(`\\begin{${name}}${inner}\\end{${name}}`, true)}</div>`;
+  }
+  if (name === "itemize" || name === "enumerate") {
+    const items = inner.split(/\\item(?![A-Za-z])/).slice(1);
+    const tag = name === "itemize" ? "ul" : "ol";
+    return `<${tag} class="ndv-list">${items.map((item) => `<li>${render(item.replace(/^\s*\[[^\]]*\]/, ""), figures)}</li>`).join("")}</${tag}>`;
+  }
+  if (name === "center") return `<div class="ndv-center">${render(inner, figures)}</div>`;
+  if (name === "tikzpicture") {
+    return '<span class="ndv-figure-missing">[Hình TikZ — dùng nút “Chèn hình đang vẽ” để hiện hình ở đây]</span>';
+  }
+  if (name === "ex") return render(inner, figures);
+  return render(inner, figures);
+}

@@ -1,0 +1,61 @@
+import { assert, assertEqual } from "../assert";
+import { parseQuestion, reorderOptions, splitExBlocks } from "../../core/questions/exParser";
+import { latexToHtml } from "../../core/questions/latexHtml";
+import { answerKey, optionColumns, questionToHtml } from "../../features/questions/questionHtml";
+import { arrangeQuestions, deckToTex } from "../../features/questions/questionExport";
+
+const CHOICE = String.raw`\begin{ex}%[Đề KT 15']
+	Cho tam giác $ABC$ vuông tại $A$, $AB=3$, $AC=4$. Độ dài $BC$ là
+	\choice
+	{$7$}
+	{\True $5$}
+	{$\sqrt{7}$}
+	{$25$}
+	\loigiai{ $BC=\sqrt{3^2+4^2}=5$. }
+\end{ex}`;
+
+export function runQuestionTests(): void {
+  const q = parseQuestion(CHOICE);
+  assertEqual(q.kind, "choice", "\\choice is a multiple-choice question");
+  assertEqual(q.options.length, 4, "four options");
+  assert(q.options[1]!.correct && !q.options[0]!.correct, "\\True marks option B");
+  assertEqual(q.options[1]!.text, "$5$", "\\True is removed from the option text");
+  assert(q.solution?.includes("BC=") === true, "\\loigiai is read");
+  assert(!q.body.includes("Đề KT"), "% comments are dropped");
+  assertEqual(answerKey(CHOICE), "B", "answer key letter");
+  assertEqual(optionColumns(q), 4, "short options go on one row");
+
+  const tf = parseQuestion(String.raw`\begin{ex} Xét. \choiceTF {\True a) $x>0$} {b) y} {c) z} {\True d) t} \end{ex}`);
+  assertEqual(tf.kind, "true-false", "\\choiceTF");
+  assertEqual(answerKey(String.raw`\begin{ex} X \choiceTF {\True a} {b} {c} {\True d} \end{ex}`), "Đ S S Đ", "true/false key");
+
+  const short = parseQuestion(String.raw`\begin{ex} Tính. \shortans[oly]{$2{,}5$} \end{ex}`);
+  assertEqual(short.kind, "short", "\\shortans");
+  assertEqual(short.shortAnswer, "$2{,}5$", "short answer with optional argument");
+
+  assertEqual(splitExBlocks(`${CHOICE}\n\n${CHOICE}`).length, 2, "a pasted exam splits into blocks");
+
+  const reordered = reorderOptions(CHOICE, [1, 0, 2, 3]);
+  assertEqual(answerKey(reordered), "A", "shuffling options moves the answer");
+
+  const html = questionToHtml(CHOICE, 3, {}, "none");
+  assert(html.includes("Câu 3."), "question number");
+  assert(html.includes("katex"), "math is typeset");
+  assert(!html.includes("is-correct"), "answer hidden when not revealed");
+  assert(questionToHtml(CHOICE, 1, {}, "answer").includes("is-correct"), "answer highlighted when revealed");
+  assert(!questionToHtml(CHOICE, 1, {}, "answer").includes("Lời giải"), "solution only at the last step");
+  assert(questionToHtml(CHOICE, 1, {}, "solution").includes("Lời giải"), "solution shown");
+
+  const text = latexToHtml(String.raw`\textbf{Đậm} <b> 50\% \immini{A}{\hinhve{H1}}`, (id) => (id === "H1" ? "<svg id='h1'></svg>" : null));
+  assert(text.includes("<b>Đậm</b>"), "\\textbf");
+  assert(text.includes("&lt;b&gt;"), "plain text is escaped");
+  assert(text.includes("50%"), "\\%");
+  assert(text.includes("ndv-immini") && text.includes("id='h1'"), "\\immini with a figure");
+
+  const deck = { figures: { H1: { id: "H1", objects: {}, svg: "<svg/>", tikz: "\\begin{tikzpicture}\\draw (0,0)--(1,1);\\end{tikzpicture}" } }, questions: [{ id: "a", source: CHOICE }, { id: "b", source: String.raw`\begin{ex} Hình \hinhve{H1} \shortans{1} \end{ex}` }] };
+  const tex = deckToTex(deck, { code: "101", shuffleOptions: true, shuffleQuestions: true });
+  assert(tex.includes("\\usepackage{ex_test}") && tex.includes("\\usepackage[utf8]{vietnam}"), "ex_test document");
+  assert(tex.includes("\\draw (0,0)--(1,1)") && !tex.includes("\\hinhve"), "figures become TikZ");
+  assert(tex.includes("MÃ ĐỀ 101") && tex.includes("Đáp án"), "code and answer key");
+  assertEqual(arrangeQuestions(deck, { code: "101", shuffleOptions: true, shuffleQuestions: true }).join("|"), arrangeQuestions(deck, { code: "101", shuffleOptions: true, shuffleQuestions: true }).join("|"), "same code, same shuffle");
+}

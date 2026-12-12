@@ -22,6 +22,7 @@ import { runToolAuditTests } from "./audit/toolAudit.test";
 import { runTikzParserTests } from "./tikz/tikzParser.test";
 import { runLineStylesTests } from "./tikz/lineStyles.test";
 import { runDocumentWrapperTests, runMarkConsistencyTests } from "./tikz/documentWrapper.test";
+import { runQuestionTests } from "./questions/questions.test";
 import { runWorkspaceUxTests } from "./workspace/workspaceUx.test";
 
 const suites = [
@@ -50,6 +51,7 @@ const suites = [
   ["workspace-ux", runWorkspaceUxTests],
   ["line-styles", runLineStylesTests],
   ["document-wrapper", runDocumentWrapperTests],
+  ["questions", runQuestionTests],
   ["mark-consistency", runMarkConsistencyTests],
 ] as const;
 
