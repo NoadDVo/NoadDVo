@@ -298,7 +298,6 @@ function ComposerScreen() {
       {/* Header */}
       <header className={clsx("flex h-14 shrink-0 items-center gap-1.5 px-2 sm:gap-2 sm:px-4", isBrutal ? "border-b-[1.5px] border-arctic-border bg-arctic-header" : "border-b border-arctic-border/40")}>
         <BrandMark brutal={isBrutal} label="Về khung vẽ" onClick={() => store.setOpen(false)} title="Bấm để về khung vẽ (Esc)" />
-        <h2 className={clsx("ml-2 truncate text-[15px] sm:ml-3", isBrutal ? "font-black uppercase tracking-wide" : "font-display font-semibold")}>Soạn câu hỏi</h2>
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
           <Button aria-label={showAnswers ? "Đang hiện đáp án" : "Đang ẩn đáp án"} icon={showAnswers ? <Eye size={15} /> : <EyeOff size={15} />} onClick={() => store.setShowAnswers(!showAnswers)} size="xs" title="Hiện/ẩn đáp án và lời giải ở phần xem trước" variant="panel-toggle">
             <span className="hidden md:inline">{showAnswers ? "Đang hiện đáp án" : "Đang ẩn đáp án"}</span>
