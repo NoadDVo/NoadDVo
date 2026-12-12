@@ -7,15 +7,13 @@ import { useIsBrutalTheme, useUiStore } from "../../app/store/uiStore";
 import { PanelBareContext } from "../../ui/primitives/Panel";
 import { GeometryTreePanel } from "../object-tree";
 import { RightPanel } from "../properties";
-import { StepsPanel } from "../steps/StepsPanel";
-import { useStepStore } from "../steps/stepStore";
 
 export type SideTab = "properties" | "objects" | "steps";
+/* "steps" is kept for old saved settings; it now shows the properties tab (replay moved to “Trình chiếu”). */
 
 const TABS: readonly { readonly id: SideTab; readonly label: string }[] = [
   { id: "properties", label: "Thuộc tính" },
   { id: "objects", label: "Đối tượng" },
-  { id: "steps", label: "Các bước" },
 ];
 
 /**
@@ -24,25 +22,20 @@ const TABS: readonly { readonly id: SideTab; readonly label: string }[] = [
  */
 export function SidePanel() {
   const isBrutal = useIsBrutalTheme();
-  const tab = useUiStore((state) => state.sideTab);
+  const storedTab = useUiStore((state) => state.sideTab);
+  const tab = storedTab === "steps" ? "properties" : storedTab;
   const setTab = useUiStore((state) => state.setSideTab);
   const toggle = useUiStore((state) => state.toggleRightPanel);
   const selectedId = useGeometryStore((state) => state.selectedObjectIds[0]);
   const previousSelection = useRef(selectedId);
 
   useEffect(() => {
-    // A new selection made on the canvas shows its properties (not while browsing the list or replaying).
-    if (selectedId && selectedId !== previousSelection.current && tab === "steps") {
-      // keep the replay tab
-    } else if (selectedId && selectedId !== previousSelection.current && tab !== "objects") {
+    // A new selection made on the canvas shows its properties (not while browsing the list).
+    if (selectedId && selectedId !== previousSelection.current && tab !== "objects") {
       setTab("properties");
     }
     previousSelection.current = selectedId;
   }, [selectedId, setTab, tab]);
-
-  useEffect(() => {
-    if (tab === "steps") useStepStore.getState().setOpen(false);
-  }, [tab]);
 
   return (
     <section
@@ -83,7 +76,7 @@ export function SidePanel() {
       </header>
       <div className="min-h-0 flex-1">
         <PanelBareContext.Provider value={true}>
-          {tab === "properties" ? <RightPanel /> : tab === "objects" ? <GeometryTreePanel /> : <StepsPanel embedded />}
+          {tab === "objects" ? <GeometryTreePanel /> : <RightPanel />}
         </PanelBareContext.Provider>
       </div>
     </section>

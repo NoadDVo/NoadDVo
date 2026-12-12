@@ -3,6 +3,8 @@ import { MathKeyboard } from "../math-keyboard/MathKeyboard";
 import { LibraryDialog } from "../library/LibraryDialog";
 import { QuestionComposer } from "../questions/QuestionComposer";
 import { FigurePendingBar } from "../questions/FigurePendingBar";
+import { FigurePresenter } from "../steps/FigurePresenter";
+import { useStepStore } from "../steps/stepStore";
 import { DialogHost } from "./layout/DialogHost";
 import { useEffect, type ReactNode } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
@@ -67,6 +69,16 @@ export function AppShell() {
   }, [theme]);
 
   const isBrutal = useIsBrutalTheme();
+  const presentingFigure = useStepStore((state) => state.presenting);
+
+  if (presentingFigure) {
+    return (
+      <main className="h-[100dvh] overflow-hidden">
+        <FigurePresenter />
+        <DialogHost />
+      </main>
+    );
+  }
 
   return (
     <main className={clsx(
@@ -106,7 +118,7 @@ export function AppShell() {
               </div>
             </div>
 
-            {/* Right Column: tabs (properties, objects, steps). On phones / tablets it is a drawer. */}
+            {/* Right Column: tabs (properties, objects). On phones / tablets it is a drawer. */}
             {isCompact ? null : isRightPanelOpen ? (
               <aside className="w-[300px] min-w-[300px] shrink-0">
                 <SidePanel />
@@ -122,7 +134,7 @@ export function AppShell() {
                 type="button"
               >
                 <ChevronLeft size={15} />
-                <span className="[writing-mode:vertical-rl]">Thuộc tính · Đối tượng · Các bước</span>
+                <span className="[writing-mode:vertical-rl]">Thuộc tính · Đối tượng</span>
               </button>
             )}
           </div>

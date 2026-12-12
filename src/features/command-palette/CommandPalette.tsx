@@ -1,5 +1,5 @@
 import { useLibraryStore } from "../library/libraryStore";
-import { showStepsTab } from "../steps/stepStore";
+import { presentFigure } from "../steps/stepStore";
 import { markSelectionEqual } from "../../core/commands/markEqual";
 import { beautifyPointCoordinates } from "../../core/commands/beautifyCoordinates";
 import { useMemo, useState } from "react";
@@ -58,7 +58,7 @@ export function CommandPalette() {
         label: "Đánh dấu bằng nhau (các đoạn / góc đang chọn)",
         run: () => void markSelectionEqual(),
       },
-      { group: "Hình học", id: "construction-steps", label: "Các bước dựng hình (phát lại)", run: showStepsTab },
+      { group: "Hình học", id: "present-figure", label: "Trình chiếu hình vẽ (từng bước dựng)", run: presentFigure },
       { group: "Hình học", id: "figure-library", label: "Thư viện hình (hình phẳng, không gian, đồ thị)", run: () => useLibraryStore.getState().setOpen(true) },
       { group: "Xuất", id: "export-tikz", label: "Sao chép TikZ", run: () => void exportManager.copyTikzToClipboard(objects) },
       { group: "Công cụ", id: "select", label: "Công cụ chọn", run: () => toolManager.activateTool("select") },

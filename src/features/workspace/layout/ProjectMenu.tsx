@@ -3,7 +3,6 @@ import { useRef, type ChangeEvent, type ReactNode } from "react";
 import {
   FilePlus2,
   FolderClock,
-  FolderOpen,
   Menu,
   FileImage,
   Clipboard,
@@ -12,10 +11,7 @@ import {
   Upload,
 } from "lucide-react";
 
-import {
-  useGeometryStore,
-  type ExampleSceneId,
-} from "../../../app/store/geometryStore";
+import { useGeometryStore } from "../../../app/store/geometryStore";
 import { useViewportStore } from "../../../app/store/viewportStore";
 import { useUiStore } from "../../../app/store/uiStore";
 import { createReferenceImageObject } from "../../../core/geometry";
@@ -51,13 +47,6 @@ export function ProjectMenu({ projectState }: ProjectMenuProps) {
   
   const isDisabled = (activeMenu !== null && activeMenu !== "project") || openDialog !== null;
 
-  const loadExample = (exampleId: ExampleSceneId) => {
-    if (!useGeometryStore.getState().loadExample(exampleId)) {
-      notify("Không mở được hình mẫu.", "error");
-    }
-
-    setMenuOpen(false);
-  };
 
   const handleImport = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -227,21 +216,6 @@ export function ProjectMenu({ projectState }: ProjectMenuProps) {
             </div>
           )}
           <MenuDivider />
-          <MenuHeading icon={<FolderOpen size={14} strokeWidth={2} />}>
-            Mở hình mẫu
-          </MenuHeading>
-          {([
-            ["triangle", "Tam giác"],
-            ["circle", "Đường tròn"],
-            ["olympiad", "Hình olympic mẫu"],
-            ["coordinate", "Hình học tọa độ"],
-          ] as const).map(([id, label]) => (
-            <ProjectOption
-              key={id}
-              label={label}
-              onClick={() => loadExample(id as ExampleSceneId)}
-            />
-          ))}
           <ProjectOption
             icon={<Upload size={15} strokeWidth={2} />}
             label="Nhập"

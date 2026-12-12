@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { clsx } from "clsx";
 
 import { useUiStore, useIsBrutalTheme } from "../../../app/store/uiStore";
@@ -12,7 +12,8 @@ import { ProjectMenu } from "./ProjectMenu";
 import { ProjectDialogs } from "./ProjectDialogs";
 import { ThemeGroup } from "./ThemeGroup";
 import { UndoRedoGroup } from "./UndoRedoGroup";
-import { FileQuestion, LayoutTemplate, PanelRight } from "lucide-react";
+import { FileQuestion, LayoutTemplate, MonitorPlay, PanelRight } from "lucide-react";
+import { presentFigure } from "../../steps/stepStore";
 import { useQuestionStore } from "../../questions/questionStore";
 import { useLibraryStore } from "../../library/libraryStore";
 
@@ -27,6 +28,17 @@ export function TopBar() {
   const isRightPanelOpen = useUiStore((state) => state.isRightPanelOpen);
   const toggleRightPanel = useUiStore((state) => state.toggleRightPanel);
 
+  // F5 presents the drawing (the question editor handles its own F5).
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "F5" || useQuestionStore.getState().open) return;
+      event.preventDefault();
+      presentFigure();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   return (
     <>
       <header className={clsx(
@@ -40,6 +52,17 @@ export function TopBar() {
         <UndoRedoGroup />
 
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          <Button
+            aria-label="Trình chiếu hình vẽ"
+            className="max-sm:w-9 max-sm:px-0"
+            icon={<MonitorPlay size={15} strokeWidth={2.2} />}
+            onClick={presentFigure}
+            size="xs"
+            title="Trình chiếu hình vẽ toàn màn hình, hiện dần từng bước dựng (F5)"
+            variant="panel-toggle"
+          >
+            <span className="hidden lg:inline">Trình chiếu</span>
+          </Button>
           <Button
             aria-label="Soạn câu hỏi"
             className="max-sm:w-9 max-sm:px-0"
