@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { ListOrdered } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 
 import "katex/dist/katex.min.css";
 import "./questions.css";
@@ -37,6 +38,8 @@ import { deckToDocx, rasterizeInBrowser } from "./questionDocx";
 import { answerKey, questionToHtml } from "./questionHtml";
 import { currentDeck, NEW_CHOICE_QUESTION, useQuestionStore } from "./questionStore";
 import { MathKeyboardPanel } from "./MathKeyboardPanel";
+import { CompletionPopup, caretPosition } from "./CompletionPopup";
+import { applyCompletion, applyTypingKey, completionPrefix, matchCompletions, wrapSelection, type Completion, type EditState } from "./latexTyping";
 import { blockIndexAt, blockStart, deckToDocument, insideMath, numberBlocks } from "../../core/questions/deckText";
 
 const NEW_QUESTIONS: readonly { readonly label: string; readonly source: string }[] = [
@@ -77,6 +80,7 @@ function ComposerScreen() {
   const [editorOpen, setEditorOpen] = useState(true);
   // The math keyboard pops up above the editor only when asked for.
   const [keysOpen, setKeysOpen] = useState(false);
+  const [completion, setCompletion] = useState<{ prefix: string; items: Completion[]; active: number; left: number; top: number } | null>(null);
   const keysOpenRef = useRef(keysOpen);
   keysOpenRef.current = keysOpen;
   const editMode = useQuestionStore((state) => state.editMode);
@@ -176,6 +180,89 @@ function ComposerScreen() {
       const cursor = start + before!.length + selected.length;
       area.setSelectionRange(selected ? start + before!.length : cursor, cursor);
     });
+  };
+
+  /** Puts an edit into the editor and moves the cursor. */
+  const applyEdit = (edit: EditState) => {
+    // Commit the new text at once, then place the cursor, so fast typing lands in the right place.
+    flushSync(() => setValue(edit.value));
+    const area = editor.current;
+    if (!area) return;
+    area.focus();
+    area.setSelectionRange(edit.start, edit.end);
+    refreshCompletion();
+  };
+
+  /** Shows command suggestions while a \command is being typed. */
+  const refreshCompletion = () => {
+    const area = editor.current;
+    if (!area || area.selectionStart !== area.selectionEnd) return setCompletion(null);
+    const prefix = completionPrefix(area.value, area.selectionStart);
+    const items = prefix !== null ? matchCompletions(prefix, insideMath(area.value, area.selectionStart)) : [];
+    if (prefix === null || items.length === 0 || (items.length === 1 && items[0]!.name === prefix)) return setCompletion(null);
+    const caret = caretPosition(area, area.selectionStart);
+    const box = area.getBoundingClientRect();
+    const left = Math.min(Math.max(0, caret.left + area.offsetLeft), Math.max(0, box.width - 310));
+    // Below the caret, or above it when the window has no room below (the editor sits at the bottom).
+    const below = caret.top + area.offsetTop + 2;
+    const height = 30 * Math.min(8, items.length) + 30;
+    const roomBelow = window.innerHeight - (box.top + caret.top + 2);
+    const top = roomBelow < height + 8 ? below - height - 22 : below;
+    setCompletion((old) => ({ active: old && old.prefix === prefix ? Math.min(old.active, items.length - 1) : 0, items, left, prefix, top }));
+  };
+
+  const pickCompletion = (item: Completion) => {
+    const area = editor.current;
+    if (!area || !completion) return;
+    setCompletion(null);
+    applyEdit(applyCompletion({ end: area.selectionEnd, start: area.selectionStart, value: area.value }, completion.prefix, item));
+  };
+
+  const onEditorKey = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    const area = event.currentTarget;
+    const state: EditState = { end: area.selectionEnd, start: area.selectionStart, value: area.value };
+
+    if (completion) {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        const step = event.key === "ArrowDown" ? 1 : -1;
+        setCompletion({ ...completion, active: (completion.active + step + completion.items.length) % completion.items.length });
+        return;
+      }
+      if (event.key === "Enter" || event.key === "Tab") {
+        event.preventDefault();
+        pickCompletion(completion.items[completion.active]!);
+        return;
+      }
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        setCompletion(null);
+        return;
+      }
+    }
+
+    if (event.ctrlKey || event.metaKey) {
+      const wrap: Record<string, [string, string]> = { b: ["\\textbf{", "}"], i: ["\\textit{", "}"], m: ["$", "$"], u: ["\\underline{", "}"] };
+      const pair = wrap[event.key.toLowerCase()];
+      if (pair) {
+        event.preventDefault();
+        applyEdit(wrapSelection(state, pair[0], pair[1]));
+      }
+      return;
+    }
+
+    if (event.key === "Tab") {
+      event.preventDefault();
+      insert("\t§");
+      return;
+    }
+
+    const edit = applyTypingKey(state, event.key);
+    if (edit) {
+      event.preventDefault();
+      applyEdit(edit);
+    }
   };
 
   const insertFigure = (placement: FigurePlacement) => {
@@ -335,7 +422,7 @@ function ComposerScreen() {
               </div>
             ) : null}
             {editorOpen ? (
-              <div className="flex min-w-0 items-stretch" style={{ height: editorHeight }}>
+              <div className="relative flex min-w-0 items-stretch" style={{ height: editorHeight }}>
               <textarea
                 aria-label={editMode === "all" ? "Mã LaTeX của cả đề" : "Mã LaTeX của câu hỏi"}
                 className="block h-full min-w-0 flex-1 resize-none border-0 bg-arctic-background/60 px-3 py-2 font-mono text-[13px] leading-[1.5] text-arctic-text outline-none"
@@ -346,18 +433,20 @@ function ComposerScreen() {
                   }
                 }}
                 onChange={(event) => setValue(event.target.value)}
-                onClick={followCursor}
-                onKeyUp={followCursor}
-                onKeyDown={(event) => {
-                  if (event.key === "Tab") {
-                    event.preventDefault();
-                    insert("\t§");
-                  }
+                onClick={() => {
+                  followCursor();
+                  setCompletion(null);
                 }}
+                onKeyUp={(event) => {
+                  followCursor();
+                  if (!["ArrowDown", "ArrowUp", "Enter", "Tab", "Escape"].includes(event.key)) refreshCompletion();
+                }}
+                onKeyDown={onEditorKey}
                 ref={editor}
                 spellCheck={false}
                 value={value}
               />
+              {completion ? <CompletionPopup active={completion.active} items={completion.items} left={completion.left} onPick={pickCompletion} top={completion.top} /> : null}
               </div>
             ) : null}
           </div>

@@ -22,7 +22,7 @@ import { runToolAuditTests } from "./audit/toolAudit.test";
 import { runTikzParserTests } from "./tikz/tikzParser.test";
 import { runLineStylesTests } from "./tikz/lineStyles.test";
 import { runDocumentWrapperTests, runMarkConsistencyTests } from "./tikz/documentWrapper.test";
-import { runQuestionDocxTests, runQuestionTests } from "./questions/questions.test";
+import { runLatexTypingTests, runQuestionDocxTests, runQuestionTests } from "./questions/questions.test";
 import { runWorkspaceUxTests } from "./workspace/workspaceUx.test";
 
 const suites = [
@@ -53,6 +53,7 @@ const suites = [
   ["document-wrapper", runDocumentWrapperTests],
   ["questions", runQuestionTests],
   ["questions-docx", runQuestionDocxTests],
+  ["latex-typing", runLatexTypingTests],
   ["mark-consistency", runMarkConsistencyTests],
 ] as const;
 

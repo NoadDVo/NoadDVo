@@ -8,6 +8,7 @@ import { useQuestionStore } from "../../features/questions/questionStore";
 import { deckToDocx, texToOmml } from "../../features/questions/questionDocx";
 import { latexToParagraphs } from "../../core/questions/latexRuns";
 import JSZip from "jszip";
+import { applyCompletion, applyTypingKey, completionPrefix, matchCompletions } from "../../features/questions/latexTyping";
 
 const CHOICE = String.raw`\begin{ex}%[Đề KT 15']
 	Cho tam giác $ABC$ vuông tại $A$, $AB=3$, $AC=4$. Độ dài $BC$ là
@@ -111,4 +112,31 @@ export function runQuestionTests(): void {
   useQuestionStore.getState().removeFigure("H1");
   const after = useQuestionStore.getState();
   assert(!after.figures.H1 && !after.questions[0]!.source.includes("hinhve") && !after.questions[0]!.source.includes("center"), "figure and its references removed");
+}
+
+export function runLatexTypingTests(): void {
+  const at = (value: string, cursor: number) => ({ end: cursor, start: cursor, value });
+  const typed = applyTypingKey(at("x = ", 4), "(")!;
+  assertEqual(typed.value, "x = ()", "( adds )");
+  assertEqual(typed.start, 5, "cursor between the brackets");
+  assertEqual(applyTypingKey(at("x = ()", 5), ")")!.value, "x = ()", "typing ) before ) steps over it");
+  assertEqual(applyTypingKey(at("a ", 2), "$")!.value, "a $$", "$ pairs");
+  assertEqual(applyTypingKey(at("a $x$", 4), "$")!.start, 5, "closing $ steps over");
+  assertEqual(applyTypingKey(at("\\frac", 5), "{")!.value, "\\frac{}", "{ adds }");
+  assertEqual(applyTypingKey(at("\\", 1), "{")!.value, "\\{\\}", "\\{ pairs with \\}");
+  assertEqual(applyTypingKey({ end: 3, start: 0, value: "abc" }, "(")!.value, "(abc)", "brackets wrap the selection");
+  assertEqual(applyTypingKey(at("()", 1), "Backspace")!.value, "", "Backspace removes an empty pair");
+  assert(applyTypingKey(at("abc", 0), "(") === null, "no pair before a word");
+  const env = applyTypingKey(at("\t\\begin{cases}", 14), "Enter")!;
+  assertEqual(env.value, "\t\\begin{cases}\n\t\t\n\t\\end{cases}", "Enter after \\begin adds \\end with indentation");
+  assertEqual(applyTypingKey(at("\tab", 3), "Enter")!.value, "\tab\n\t", "Enter keeps indentation");
+  assertEqual(completionPrefix("Cho $\\dfr", 9), "dfr", "prefix after backslash");
+  assertEqual(completionPrefix("a\\\\b", 4), null, "\\\\ is a line break, not a command");
+  assertEqual(matchCompletions("dfr")[0]?.name, "dfrac", "\\dfr suggests \\dfrac");
+  assertEqual(matchCompletions("Del")[0]?.name, "Delta", "case-sensitive match first");
+  assertEqual(matchCompletions("beg", true)[0]?.name, "begin{cases}", "inside $…$ math environments come first");
+  assertEqual(matchCompletions("beg", false)[0]?.name, "begin{ex}", "outside $…$ the question frame comes first");
+  const done = applyCompletion(at("$\\sq$", 4), "sq", matchCompletions("sq")[0]!);
+  assertEqual(done.value, "$\\sqrt{}$", "completion replaces the typed command");
+  assertEqual(done.start, 7, "cursor inside the braces");
 }
