@@ -50,7 +50,7 @@ function resolveHoveredPoint(
 
 function createEllipticalArcName(_center: PointObject, startPoint: PointObject, endPoint: PointObject): string {
   if (startPoint.name && endPoint.name) {
-    return `Elliptical Arc ${startPoint.name}${endPoint.name}`;
+    return `Cung elip ${startPoint.name}${endPoint.name}`;
   }
 
   return "Elliptical Arc";

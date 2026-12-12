@@ -1,3 +1,4 @@
+import { readableObjectName } from "../../core/geometry/objectLabel";
 import type { GeometryObject, GeometryObjectRecord } from "../../core/geometry";
 
 export type ObjectTreeFilter =
@@ -117,8 +118,8 @@ function matchesSearch(object: GeometryObject, query: string): boolean {
     .some((value) => value.toLowerCase().includes(normalizedQuery));
 }
 
-export function getObjectDisplayName(object: GeometryObject): string {
-  return object.name?.trim() || object.id;
+export function getObjectDisplayName(object: GeometryObject, objects?: GeometryObjectRecord): string {
+  return readableObjectName(object, objects);
 }
 
 export function createObjectTreeSections(

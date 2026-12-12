@@ -100,7 +100,7 @@ export function tokenizeTikz(source: string): TokenizeResult {
           code: "TIKZ_INVALID_COMMAND",
           column: tokenColumn,
           line: tokenLine,
-          message: "Expected a TikZ command name after backslash.",
+          message: "Thiếu tên lệnh TikZ sau dấu \\.",
           severity: "error",
         });
       } else {

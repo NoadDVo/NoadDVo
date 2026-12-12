@@ -51,7 +51,7 @@ export const AngleExporter: TikzObjectExporter<AngleObject> = {
     if (!pointA || !vertex || !pointC || !named) {
       context.warnings.push({
         code: "TIKZ_INVALID_ANGLE",
-        message: "Angle could not be exported because one or more defining points are unavailable.",
+        message: "Không xuất được góc: thiếu điểm xác định.",
         objectId: object.id,
       });
       return;

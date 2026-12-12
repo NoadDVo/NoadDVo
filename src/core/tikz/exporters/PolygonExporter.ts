@@ -18,7 +18,7 @@ export const PolygonExporter: TikzObjectExporter<PolygonObject> = {
     if (names.length < 3) {
       context.warnings.push({
         code: "TIKZ_INVALID_POLYGON",
-        message: "Polygon could not be exported because fewer than three boundary points are available.",
+        message: "Không xuất được đa giác: có ít hơn ba đỉnh.",
         objectId: object.id,
       });
       return;

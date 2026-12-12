@@ -15,7 +15,7 @@ export type CreateReferenceImageInput = {
 export function createReferenceImageObject({
   height = 4,
   mimeType,
-  name = "Reference Image",
+  name = "Ảnh tham chiếu",
   position,
   src,
   width = 6,

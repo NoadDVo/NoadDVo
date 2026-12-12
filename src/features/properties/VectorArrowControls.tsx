@@ -11,7 +11,12 @@ import {
   TextInput,
 } from "./PropertyInspectorFields";
 
-const arrowStyleOptions = ["latex", "stealth", "triangle", "none"] as const;
+const arrowStyleOptions = [
+  ["latex", "Đầu đặc (Latex)"],
+  ["stealth", "Đầu nhọn (Stealth)"],
+  ["triangle", "Tam giác"],
+  ["none", "Không có"],
+] as const;
 
 type VectorArrowControlsProps = {
   readonly object: Extract<GeometryObject, { readonly type: "vector" }>;
@@ -45,9 +50,9 @@ export function VectorArrowControls({
           }
           value={arrowStyle}
         >
-          {arrowStyleOptions.map((style) => (
+          {arrowStyleOptions.map(([style, label]) => (
             <option key={style} value={style}>
-              {style}
+              {label}
             </option>
           ))}
         </SelectInput>

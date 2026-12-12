@@ -20,7 +20,7 @@ export const VectorExporter: TikzObjectExporter<VectorObject> = {
     if (!startName || !endName) {
       context.warnings.push({
         code: "TIKZ_INVALID_VECTOR",
-        message: "Vector could not be exported because one or both endpoints are unavailable.",
+        message: "Không xuất được vectơ: thiếu đầu mút.",
         objectId: object.id,
       });
       return;

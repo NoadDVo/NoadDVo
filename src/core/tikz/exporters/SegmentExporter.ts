@@ -148,7 +148,7 @@ export const SegmentExporter: TikzObjectExporter<SegmentObject> = {
     if (!startName || !endName) {
       context.warnings.push({
         code: "TIKZ_INVALID_SEGMENT",
-        message: "Segment could not be exported because one or both endpoints are unavailable.",
+        message: "Không xuất được đoạn: thiếu đầu mút.",
         objectId: object.id,
       });
       return;

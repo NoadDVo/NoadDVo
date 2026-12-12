@@ -300,7 +300,7 @@ function recoverCoordinate(command: TikzCommandNode, state: BuilderState): void 
       code: "TIKZ_UNSUPPORTED_COORDINATE",
       column: command.column,
       line: command.line,
-      message: "Only named numeric coordinates can be recovered.",
+      message: "Chỉ đọc được tọa độ có tên và giá trị số.",
       severity: "warning",
     });
     return;
@@ -440,7 +440,7 @@ function recoverLinearPath(command: TikzCommandNode, state: BuilderState): boole
       code: "TIKZ_UNKNOWN_POINT_REFERENCE",
       column: command.column,
       line: command.line,
-      message: "Path references a point that has not been defined.",
+      message: "Đường vẽ dùng một điểm chưa được khai báo.",
       severity: "warning",
     });
     return true;
@@ -727,7 +727,7 @@ function recoverNode(command: TikzCommandNode, state: BuilderState): void {
       code: "TIKZ_UNSUPPORTED_NODE",
       column: command.column,
       line: command.line,
-      message: "Only simple labels and positioned text nodes can be recovered.",
+      message: "Chỉ đọc được nhãn và chữ đặt tại một vị trí.",
       severity: "warning",
     });
     return;
@@ -755,7 +755,7 @@ function recoverPic(command: TikzCommandNode, state: BuilderState): void {
       code: "TIKZ_UNSUPPORTED_PIC",
       column: command.column,
       line: command.line,
-      message: "Only TikZ angle pics can be recovered.",
+      message: "Chỉ đọc được ký hiệu góc dạng \\pic.",
       severity: "warning",
     });
     return;
@@ -768,7 +768,7 @@ function recoverPic(command: TikzCommandNode, state: BuilderState): void {
       code: "TIKZ_UNKNOWN_POINT_REFERENCE",
       column: command.column,
       line: command.line,
-      message: "Angle pic references a point that has not been defined.",
+      message: "Ký hiệu góc dùng một điểm chưa được khai báo.",
       severity: "warning",
     });
     return;

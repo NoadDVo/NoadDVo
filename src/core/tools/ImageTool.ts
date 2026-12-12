@@ -7,7 +7,7 @@ function readFileAsDataUrl(file: File): Promise<string> {
     const reader = new FileReader();
 
     reader.onload = () => resolve(String(reader.result ?? ""));
-    reader.onerror = () => reject(reader.error ?? new Error("Could not read the image file."));
+    reader.onerror = () => reject(reader.error ?? new Error("Không đọc được tệp ảnh."));
     reader.readAsDataURL(file);
   });
 }
@@ -49,7 +49,7 @@ export class ImageTool extends BaseTool {
       const src = await readFileAsDataUrl(file);
       const image = createReferenceImageObject({
         mimeType: file.type || "application/octet-stream",
-        name: file.name.replace(/\.[^.]+$/, "") || "Reference Image",
+        name: file.name.replace(/\.[^.]+$/, "") || "Ảnh tham chiếu",
         position: point,
         src,
       });

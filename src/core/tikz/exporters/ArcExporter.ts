@@ -10,7 +10,7 @@ export const ArcExporter: TikzObjectExporter<ArcObject> = {
     if (!geometry) {
       context.warnings.push({
         code: "TIKZ_INVALID_ARC",
-        message: "Arc could not be exported because its dependencies are unavailable or degenerate.",
+        message: "Không xuất được cung: thiếu đối tượng phụ thuộc.",
         objectId: object.id,
       });
       return;

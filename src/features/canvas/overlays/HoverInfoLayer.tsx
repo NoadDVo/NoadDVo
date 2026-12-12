@@ -1,3 +1,5 @@
+import { readableObjectName } from "../../../core/geometry/objectLabel";
+import { objectTypeVi } from "../../../core/i18n/objectTypeNames";
 import {
   distance,
   type CircleObject,
@@ -72,8 +74,8 @@ function getHoverInfo(
     const length = getSegmentLength(object, objects);
 
     return {
-      detail: length === null ? "Chưa có độ dài" : `Length ${formatHoverNumber(length)}`,
-      title: object.name ?? "Đoạn thẳng",
+      detail: length === null ? "Chưa có độ dài" : `Độ dài ${formatHoverNumber(length)}`,
+      title: readableObjectName(object, objects),
     };
   }
 
@@ -81,14 +83,14 @@ function getHoverInfo(
     const radius = getCircleRadius(object, objects);
 
     return {
-      detail: radius === null ? "Chưa có bán kính" : `Radius ${formatHoverNumber(radius)}`,
-      title: object.name ?? "Đường tròn",
+      detail: radius === null ? "Chưa có bán kính" : `Bán kính ${formatHoverNumber(radius)}`,
+      title: readableObjectName(object, objects),
     };
   }
 
   return {
-    detail: object.type,
-    title: object.name ?? object.id,
+    detail: objectTypeVi(object.type),
+    title: readableObjectName(object, objects),
   };
 }
 

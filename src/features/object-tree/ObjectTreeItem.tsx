@@ -73,7 +73,7 @@ export function ObjectTreeItem({
   setRenamingId,
   updateObject,
 }: ObjectTreeItemProps) {
-  const [draftName, setDraftName] = useState(getObjectDisplayName(object));
+  const [draftName, setDraftName] = useState(object.name ?? "");
   const isBrutal = useIsBrutalTheme();
   const isDark = !isBrutal;
 
@@ -104,7 +104,7 @@ export function ObjectTreeItem({
                 : "border-transparent bg-arctic-surface/35 text-arctic-muted hover:bg-arctic-surface/65"
       )}
       onDoubleClick={() => {
-        setDraftName(getObjectDisplayName(object));
+        setDraftName(object.name ?? "");
         setRenamingId(object.id);
       }}
       onMouseEnter={() => setHoveredObject(object.id)}
@@ -143,7 +143,7 @@ export function ObjectTreeItem({
         ) : (
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[12px] font-bold">
-              {getObjectDisplayName(object)}
+              {getObjectDisplayName(object, objects)}
             </span>
             <span className={clsx(
               "block truncate text-[11px]",

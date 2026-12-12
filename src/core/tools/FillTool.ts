@@ -61,7 +61,7 @@ function createRegionId(source: { readonly id: string }): string {
 }
 
 function createRegionName(polygon: PolygonObject): string {
-  return polygon.name ? `Fill ${polygon.name}` : "Filled Region";
+  return polygon.name ? `Miền ${polygon.name}` : "Miền tô";
 }
 
 export function findFillablePolygon(
@@ -383,7 +383,7 @@ export class FillTool extends BaseTool {
             edges: candidate.loopEdges,
           },
         ],
-        name: "Fill Preview",
+        name: "Xem trước miền tô",
         regionKind: "boundary",
         style: {
           ...DEFAULT_GEOMETRY_STYLE,
@@ -404,7 +404,7 @@ export class FillTool extends BaseTool {
 
     if (!previewRegion) {
       return this.diagnostics.length > 0
-        ? renderDiagnosticLabel(this.diagnostics[0] ?? "No closed region found", context.pointerWorld, context)
+        ? renderDiagnosticLabel(this.diagnostics[0] ?? "Không tìm thấy miền kín", context.pointerWorld, context)
         : null;
     }
 

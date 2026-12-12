@@ -152,7 +152,7 @@ export const LineExporter: TikzObjectExporter<LineObject> = {
     if (!pointA || !pointB) {
       context.warnings.push({
         code: "TIKZ_INVALID_LINE",
-        message: "Line could not be exported because one or both defining points are unavailable.",
+        message: "Không xuất được đường thẳng: thiếu điểm xác định.",
         objectId: object.id,
       });
       return;
@@ -175,7 +175,7 @@ export const LineExporter: TikzObjectExporter<LineObject> = {
       if (!path) {
         context.warnings.push({
           code: "TIKZ_INVALID_LINE",
-          message: "Line could not be exported because it is degenerate or zero-length.",
+          message: "Không xuất được đường thẳng: độ dài bằng 0.",
           objectId: object.id,
         });
         return;

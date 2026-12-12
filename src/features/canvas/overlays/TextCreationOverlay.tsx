@@ -1,3 +1,4 @@
+import { readableObjectName } from "../../../core/geometry/objectLabel";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { useGeometryStore } from "../../../app/store/geometryStore";
@@ -105,7 +106,7 @@ export function TextCreationOverlay({ viewport }: TextCreationOverlayProps) {
     >
       <label className="grid gap-1">
         <span className="text-[10px] font-black uppercase tracking-[0.16em] text-arctic-muted">
-          {target ? `Annotation - ${target.name ?? target.id}` : "Chữ tự do"}
+          {target ? `Chú thích cho ${readableObjectName(target)}` : "Chữ tự do"}
         </span>
         <input
           className="h-10 rounded-[10px] border border-arctic-border/12 bg-arctic-surface px-3 text-sm font-semibold text-arctic-text placeholder:text-arctic-muted/60 outline-none focus:border-arctic-ice/50"

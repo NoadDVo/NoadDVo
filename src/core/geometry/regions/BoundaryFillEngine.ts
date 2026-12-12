@@ -156,7 +156,7 @@ function mergeLimits(limits?: Partial<BoundaryFillLimits>): BoundaryFillLimits {
   };
 }
 
-function tooComplexDiagnostic(message = "Region detection is too complex."): BoundaryFillDiagnostic {
+function tooComplexDiagnostic(message = "Hình quá phức tạp để tìm miền."): BoundaryFillDiagnostic {
   return {
     code: "REGION_TOO_COMPLEX",
     message,
@@ -167,7 +167,7 @@ function tooComplexDiagnostic(message = "Region detection is too complex."): Bou
 function tooManyIntersectionsDiagnostic(): BoundaryFillDiagnostic {
   return {
     code: "TOO_MANY_INTERSECTIONS",
-    message: "Too many intersections.",
+    message: "Quá nhiều giao điểm.",
     severity: "warning",
   };
 }
@@ -175,7 +175,7 @@ function tooManyIntersectionsDiagnostic(): BoundaryFillDiagnostic {
 function noStableFaceDiagnostic(): BoundaryFillDiagnostic {
   return {
     code: "NO_STABLE_CLOSED_FACE",
-    message: "No stable closed face found.",
+    message: "Không tìm thấy miền kín ổn định.",
     severity: "info",
   };
 }
@@ -1106,7 +1106,7 @@ function traceClosedFacesWithBudget(
         edgeCount: cycle.length,
         id: `face-${index}`,
         loopEdges: cycle.map((edge) => edge.edge),
-        name: "Filled Boundary Region",
+        name: "Miền tô",
         samplePoints: samples,
         source: {
           id: firstEdge?.edge.objectId ?? "boundary",
@@ -1214,7 +1214,7 @@ function standaloneCircleFaces(
             startParameter: 0,
           },
         ],
-        name: "Filled Circle",
+        name: "Hình tròn tô",
         samplePoints: circle.center && circle.radius ? sampleFullCircle(circle.center, circle.radius) : [],
         source: {
           id: circle.objectId,
@@ -1252,7 +1252,7 @@ export function getBoundaryFillFaces(
   if (primitives.length > limits.maxPrimitives) {
     const result = {
       diagnostics: [
-        tooComplexDiagnostic(`Region detection is too complex (${primitives.length} primitives).`),
+        tooComplexDiagnostic(`Hình quá phức tạp để tìm miền (${primitives.length} đối tượng).`),
       ],
       faces: [],
     };
@@ -1279,7 +1279,7 @@ export function getBoundaryFillFaces(
   if (edges.length > limits.maxDirectedEdges) {
     const result = {
       diagnostics: [
-        tooComplexDiagnostic(`Region detection is too complex (${edges.length} directed edges).`),
+        tooComplexDiagnostic(`Hình quá phức tạp để tìm miền (${edges.length} cạnh).`),
       ],
       faces: [],
     };
@@ -1315,7 +1315,7 @@ export function getBoundaryFillFaces(
   if (faces.length === 0) {
     diagnostics.push({
       code: "NO_CLOSED_FACE",
-      message: "No closed region found.",
+      message: "Không tìm thấy miền kín.",
       severity: "info",
     });
   }
@@ -1323,7 +1323,7 @@ export function getBoundaryFillFaces(
   if (faces.length === 0 && pieces.length === 0 && primitives.length > 0) {
     diagnostics.push({
       code: "BOUNDARY_OPEN",
-      message: "Boundary is open.",
+      message: "Đường biên chưa khép kín.",
       severity: "warning",
     });
   }
@@ -1331,7 +1331,7 @@ export function getBoundaryFillFaces(
   if (faces.some((candidate) => candidate.area <= GEOMETRY_EPSILON * 100)) {
     diagnostics.push({
       code: "REGION_UNSTABLE",
-      message: "Region too small / unstable.",
+      message: "Miền quá nhỏ hoặc không ổn định.",
       severity: "warning",
     });
   }
@@ -1386,7 +1386,7 @@ export function getSelectableBoundaryFaces(
   if (result.faces.length > 0 && candidates.length === 0) {
     diagnostics.push({
       code: "NO_REGION_AT_POINTER",
-      message: "No closed region under pointer.",
+      message: "Không có miền kín dưới con trỏ.",
       severity: "info",
     });
   }
@@ -1394,7 +1394,7 @@ export function getSelectableBoundaryFaces(
   if (candidates.length > 1) {
     diagnostics.push({
       code: "MULTIPLE_REGIONS",
-      message: "Press Tab to cycle regions.",
+      message: "Nhấn Tab để chuyển miền.",
       severity: "info",
     });
   }

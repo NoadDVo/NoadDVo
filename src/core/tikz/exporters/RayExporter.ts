@@ -18,7 +18,7 @@ export const RayExporter: TikzObjectExporter<RayObject> = {
     if (!startPoint || !throughPoint) {
       context.warnings.push({
         code: "TIKZ_INVALID_RAY",
-        message: "Ray could not be exported because one or both defining points are unavailable.",
+        message: "Không xuất được tia: thiếu điểm xác định.",
         objectId: object.id,
       });
       return;
@@ -36,7 +36,7 @@ export const RayExporter: TikzObjectExporter<RayObject> = {
     if (!path) {
       context.warnings.push({
         code: "TIKZ_INVALID_RAY",
-        message: "Ray could not be exported because it is degenerate.",
+        message: "Không xuất được tia: bị suy biến.",
         objectId: object.id,
       });
       return;

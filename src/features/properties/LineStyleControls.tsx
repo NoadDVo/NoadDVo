@@ -128,7 +128,7 @@ export function PathLabelControls({
       </div>
       <label className="flex items-center gap-2 text-sm text-arctic-text">
         <input checked={label.sloped} onChange={(event) => set({ sloped: event.target.checked })} type="checkbox" />
-        Xoay chữ theo đường (sloped)
+        Xoay chữ theo hướng đường
       </label>
     </div>
   );

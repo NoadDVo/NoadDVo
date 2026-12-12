@@ -1,3 +1,4 @@
+import { readableObjectName } from "../../core/geometry/objectLabel";
 import {
   normalizeTextMode,
   getTextAttachment,
@@ -172,7 +173,7 @@ export function TextAnnotationPanel({
             .filter((candidate) => getTextPlacementOptionsForTarget(candidate).length > 0)
             .map((candidate) => (
               <option key={candidate.id} value={candidate.id}>
-                {candidate.name ?? candidate.id}
+                {readableObjectName(candidate, objects)}
               </option>
             ))}
         </SelectInput>

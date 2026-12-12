@@ -549,8 +549,8 @@ export function applyTikzToGeometry({
         objectId: existing.id,
         operation: "preserve",
         reason: partialParse
-          ? "Partial TikZ recovery preserved unmatched existing geometry."
-          : "Object type is not supported by TikZ apply yet.",
+          ? "Chỉ đọc được một phần TikZ; các hình không khớp được giữ nguyên."
+          : "Loại đối tượng này chưa áp dụng được từ TikZ.",
         type: existing.type,
       });
 

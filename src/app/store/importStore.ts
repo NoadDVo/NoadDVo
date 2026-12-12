@@ -28,7 +28,7 @@ export const createImportStore: StateCreator<
       selectedObjectIds: [],
     };
 
-    historyManager.record("new-project", "New project", before, after);
+    historyManager.record("new-project", "Dự án mới", before, after);
 
     set((state) => ({
       ...getHistoryFlags(),

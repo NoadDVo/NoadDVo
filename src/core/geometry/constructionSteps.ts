@@ -1,3 +1,6 @@
+import { objectTypeVi } from "../i18n/objectTypeNames";
+
+const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 import type { GeometryObject, GeometryObjectRecord } from "./types";
 
 /**
@@ -139,8 +142,12 @@ export function describeObject(object: GeometryObject, objects: GeometryObjectRe
       return "Đo diện tích";
     case "slider":
       return `Thanh trượt ${object.variableName}`;
+    case "ellipse":
+      return `Elip tiêu điểm ${name(object.focusAId)}, ${name(object.focusBId)}`;
+    case "hyperbola":
+      return `Hypebol tiêu điểm ${name(object.focusAId)}, ${name(object.focusBId)}`;
     default:
-      return object.name ?? object.type;
+      return object.name ?? capitalized(objectTypeVi(object.type));
   }
 }
 

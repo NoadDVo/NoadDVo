@@ -21,7 +21,7 @@ export const CircleExporter: TikzObjectExporter<CircleObject> = {
     if (!geometry || geometry.radius <= EPSILON) {
       context.warnings.push({
         code: "TIKZ_INVALID_CIRCLE",
-        message: "Circle could not be exported because its radius is zero or dependencies are unavailable.",
+        message: "Không xuất được đường tròn: bán kính bằng 0 hoặc thiếu đối tượng phụ thuộc.",
         objectId: object.id,
       });
       return;

@@ -91,7 +91,7 @@ function validateBalance(tokens: readonly TikzToken[], command: TikzToken): Tikz
       code: "TIKZ_UNBALANCED_SYNTAX",
       column: token.column,
       line: token.line,
-      message: `Missing closing delimiter for "${token.value}" in ${command.value}.`,
+      message: `Thiếu dấu đóng cho "${token.value}" trong ${command.value}.`,
       severity: "error",
     });
   });

@@ -13,7 +13,7 @@ export const EllipticalArcExporter: TikzObjectExporter<EllipticalArcObject> = {
     if (!geometry) {
       context.warnings.push({
         code: "TIKZ_INVALID_ELLIPTICAL_ARC",
-        message: "Elliptical Arc could not be exported because its dependencies are unavailable or degenerate.",
+        message: "Không xuất được cung elip: thiếu đối tượng phụ thuộc.",
         objectId: object.id,
       });
       return;

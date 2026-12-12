@@ -302,7 +302,7 @@ export const RegionExporter: TikzObjectExporter<RegionObject> = {
       if (!path) {
         context.warnings.push({
           code: "TIKZ_INVALID_REGION",
-          message: "Boundary region could not be exported because its loop is invalid.",
+          message: "Không xuất được miền: đường biên không hợp lệ.",
           objectId: object.id,
         });
         return;
@@ -380,7 +380,7 @@ export const RegionExporter: TikzObjectExporter<RegionObject> = {
     if (!path) {
       context.warnings.push({
         code: "TIKZ_INVALID_REGION",
-        message: "Region could not be exported because it has no boundary points.",
+        message: "Không xuất được miền: không có điểm biên.",
         objectId: object.id,
       });
       return;

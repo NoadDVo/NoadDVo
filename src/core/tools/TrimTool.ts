@@ -300,7 +300,7 @@ function createTrimmedSegment(
     endPointId: endPoint.id,
     id: nextTrimId("segment"),
     locked: false,
-    name: source.name ? `${source.name} Trim` : "Trimmed Segment",
+    name: source.name ? `${source.name} (cắt)` : "Đoạn đã cắt",
     startPointId: startPoint.id,
     style: source.style,
     type: "segment",
@@ -322,7 +322,7 @@ function createTrimmedRay(
     dependents: [],
     id: nextTrimId("ray"),
     locked: false,
-    name: source.name ? `${source.name} Trim` : "Trimmed Ray",
+    name: source.name ? `${source.name} (cắt)` : "Tia đã cắt",
     startPointId: startPoint.id,
     throughPointId: throughPoint.id,
     style: source.style,
@@ -350,7 +350,7 @@ function createTrimmedArc(
     endPointId: endPoint.id,
     id: nextTrimId("arc"),
     locked: false,
-    name: source.name ? `${source.name} Arc` : "Trimmed Arc",
+    name: source.name ? `${source.name} Arc` : "Cung đã cắt",
     startPointId: startPoint.id,
     style: {
       ...source.style,
@@ -1085,7 +1085,7 @@ export class TrimTool extends BaseTool {
       Math.max(0.08, 10 / context.viewport.scale),
     );
     this.candidateIndex = Math.min(this.candidateIndex, Math.max(0, this.candidates.length - 1));
-    this.diagnostics = this.candidates.length === 0 ? ["No erasable geometry."] : [];
+    this.diagnostics = this.candidates.length === 0 ? ["Không có phần nào để xóa."] : [];
     context.setHoveredObject(this.candidates[this.candidateIndex]?.sourceObjectId ?? null);
     this.transitionState(this.candidates.length > 0 ? "preview" : "waitingInput", "preview");
   }
@@ -1133,7 +1133,7 @@ export class TrimTool extends BaseTool {
     }
 
     if (this.diagnostics.length > 0) {
-      return renderDiagnosticLabel(this.diagnostics[0] ?? "No erasable geometry.", context.pointerWorld, context);
+      return renderDiagnosticLabel(this.diagnostics[0] ?? "Không có phần nào để xóa.", context.pointerWorld, context);
     }
 
     return null;
@@ -1193,7 +1193,7 @@ export class TrimTool extends BaseTool {
         : buildDeleteObjectResult(candidate, context.objects);
 
     if (!result) {
-      this.diagnostics = ["Erase candidate is not safe to apply."];
+      this.diagnostics = ["Không thể xóa phần này an toàn."];
       return;
     }
 
@@ -1236,7 +1236,7 @@ export class TrimTool extends BaseTool {
         ...remaining,
         [centerPoint.id]: {
           ...centerPoint,
-          name: "Arc Center",
+          name: "Tâm cung",
           style: {
             ...DEFAULT_GEOMETRY_STYLE,
             fill: "#f8fafc",
@@ -1343,7 +1343,7 @@ export class TrimTool extends BaseTool {
         ...remaining,
         [centerPoint.id]: {
           ...centerPoint,
-          name: "Arc Center",
+          name: "Tâm cung",
           style: {
             ...DEFAULT_GEOMETRY_STYLE,
             fill: "#f8fafc",

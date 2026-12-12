@@ -100,5 +100,5 @@ function displayObjectId(
 ): string {
   const object = objects[objectId];
 
-  return object ? getObjectDisplayName(object) : objectId;
+  return object ? getObjectDisplayName(object, objects) : "?";
 }

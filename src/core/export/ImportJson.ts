@@ -97,11 +97,11 @@ export function importProjectJson(text: string): ProjectImportResult {
   try {
     parsed = JSON.parse(text);
   } catch {
-    return { error: "Invalid JSON project file.", valid: false };
+    return { error: "Tệp dự án không hợp lệ.", valid: false };
   }
 
   if (!isProjectFile(parsed)) {
-    return { error: "Unsupported or invalid .ndv project format.", valid: false };
+    return { error: "Tệp .ndv không đúng định dạng hoặc chưa được hỗ trợ.", valid: false };
   }
 
   const objects = Object.fromEntries(

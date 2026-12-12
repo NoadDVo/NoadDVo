@@ -62,6 +62,8 @@ export type LineOptions = {
   readonly labelPos?: number;
   readonly sloped?: boolean;
   readonly visible?: boolean;
+  /** Name shown in the object list (e.g. "Trục Ox"). */
+  readonly name?: string;
 };
 
 function lineStyle(options: LineOptions) {
@@ -224,6 +226,7 @@ export class Builder {
       style: lineStyle(options),
       type: "segment",
       visible: options.visible ?? true,
+      ...(options.name ? { name: options.name } : {}),
     });
   }
 
@@ -238,6 +241,7 @@ export class Builder {
       style: lineStyle(options),
       type: "line",
       visible: options.visible ?? true,
+      ...(options.name ? { name: options.name } : {}),
     });
   }
 
@@ -251,6 +255,7 @@ export class Builder {
       throughPointId: through.id,
       type: "ray",
       visible: options.visible ?? true,
+      ...(options.name ? { name: options.name } : {}),
     });
   }
 
@@ -264,6 +269,7 @@ export class Builder {
       style: lineStyle(options),
       type: "vector",
       visible: options.visible ?? true,
+      ...(options.name ? { name: options.name } : {}),
     });
   }
 
@@ -306,8 +312,8 @@ export class Builder {
     const x1 = this.free("x1", ox + xRange[1], oy, false);
     const y0 = this.free("y0", ox, oy + yRange[0], false);
     const y1 = this.free("y1", ox, oy + yRange[1], false);
-    this.segment(x0, x1, { arrowEnd: "stealth", color: SOFT, label: "x", labelPos: 0.97, labelSide: "below", width: 1.5 });
-    this.segment(y0, y1, { arrowEnd: "stealth", color: SOFT, label: "y", labelPos: 0.97, labelSide: "below", sloped: false, width: 1.5 });
+    this.segment(x0, x1, { name: "Trục Ox", arrowEnd: "stealth", color: SOFT, label: "x", labelPos: 0.97, labelSide: "below", width: 1.5 });
+    this.segment(y0, y1, { name: "Trục Oy", arrowEnd: "stealth", color: SOFT, label: "y", labelPos: 0.97, labelSide: "below", sloped: false, width: 1.5 });
     return { o, unit: (x, y) => [ox + x, oy + y] };
   }
 
@@ -326,7 +332,7 @@ export class Builder {
       [this.free("ey", ...at(0, length[1], 0), false), "y"],
       [this.free("ez", ...at(0, 0, length[2]), false), "z"],
     ] as const;
-    ends.forEach(([end, name]) => this.segment(o, end, { arrowEnd: "stealth", color: SOFT, label: name, labelPos: 1, labelSide: name === "z" ? "above" : "below", width: 1.5 }));
+    ends.forEach(([end, name]) => this.segment(o, end, { name: `Trục O${name}`, arrowEnd: "stealth", color: SOFT, label: name, labelPos: 1, labelSide: name === "z" ? "above" : "below", width: 1.5 }));
     return { at, o };
   }
 

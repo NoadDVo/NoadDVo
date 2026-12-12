@@ -273,7 +273,7 @@ export const AngleRenderer: GeometryRenderer<AngleObject> = {
             r={4}
           />
         )}
-        <title>{`${label ?? "Angle"} ${Math.round((angleRadians(pointA, vertex, pointC) * 180) / Math.PI)} degrees`}</title>
+        <title>{`${label ?? "Góc"} ${Math.round((angleRadians(pointA, vertex, pointC) * 180) / Math.PI)}°`}</title>
       </g>
     );
   },
