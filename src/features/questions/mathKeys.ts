@@ -56,7 +56,7 @@ export const MATH_KEY_GROUPS: readonly MathKeyGroup[] = [
       k("\\mathbb{Q}", "\\mathbb{Q}", "Tập số hữu tỉ"),
       k("\\mathbb{R}", "\\mathbb{R}", "Tập số thực"),
     ],
-    name: "So sánh · Tập hợp",
+    name: "Tập hợp",
   },
   {
     keys: [
@@ -75,7 +75,7 @@ export const MATH_KEY_GROUPS: readonly MathKeyGroup[] = [
       k("S_{§}", "S_{ABC}", "Diện tích"),
       k("V_{§}", "V_{S.ABCD}", "Thể tích"),
     ],
-    name: "Hình học · Vectơ",
+    name: "Hình học",
   },
   {
     keys: [
@@ -97,7 +97,7 @@ export const MATH_KEY_GROUPS: readonly MathKeyGroup[] = [
       k("\\mathrm{A}_{n}^{§}", "\\mathrm{A}_n^k", "Chỉnh hợp"),
       k("P(§)", "P(A)", "Xác suất"),
     ],
-    name: "Giải tích · Lượng giác",
+    name: "Giải tích",
   },
   {
     keys: [
@@ -116,7 +116,7 @@ export const MATH_KEY_GROUPS: readonly MathKeyGroup[] = [
       k("\\omega", "\\omega", "omega"),
       k("\\Omega", "\\Omega", "Omega"),
     ],
-    name: "Chữ Hy Lạp",
+    name: "Hy Lạp",
   },
   {
     keys: [
@@ -126,6 +126,6 @@ export const MATH_KEY_GROUPS: readonly MathKeyGroup[] = [
       k("\\begin{array}{c|ccc}\n\tx & § & & \\\\\n\t\\hline\n\ty & & & \n\\end{array}", "\\begin{array}{c|c}x&\\cdot\\\\\\hline y&\\cdot\\end{array}", "Bảng giá trị"),
       k("\\text{§}", "\\text{chữ}", "Chữ thường trong công thức"),
     ],
-    name: "Hệ · Bảng",
+    name: "Hệ, bảng",
   },
 ];

@@ -33,6 +33,8 @@ type QuestionState = QuestionDeck & {
   /** Deletes a figure and its \hinhve{…} from the questions. */
   removeFigure: (id: string) => void;
   readonly listOpen: boolean;
+  readonly keysOpen: boolean;
+  setKeysOpen: (open: boolean) => void;
   setPendingFigure: (pending: PendingFigure | null) => void;
   setListOpen: (open: boolean) => void;
   readonly open: boolean;
@@ -79,7 +81,7 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 let counter = 0;
 const newId = () => `q${Date.now().toString(36)}${(counter += 1)}`;
 
-type Saved = QuestionDeck & { editMode?: "one" | "all"; listOpen?: boolean; fontSize?: number; presentFontSize?: number; presentDark?: boolean; editorHeight?: number };
+type Saved = QuestionDeck & { keysOpen?: boolean; editMode?: "one" | "all"; listOpen?: boolean; fontSize?: number; presentFontSize?: number; presentDark?: boolean; editorHeight?: number };
 
 function load(): Saved | null {
   try {
@@ -109,7 +111,7 @@ export const useQuestionStore = create<QuestionState>((set, get) => ({
     const question = get().questions.find((item) => item.id === id);
     if (question) get().add(question.source, id);
   },
-  editorHeight: saved?.editorHeight ?? 150,
+  editorHeight: saved?.editorHeight ?? 200,
   figures: saved?.figures ?? {},
   fontSize: saved?.fontSize ?? 28,
   importText: (blocks) => {
@@ -156,7 +158,9 @@ export const useQuestionStore = create<QuestionState>((set, get) => ({
       const bare = new RegExp(`\\\\hinhve\\{${escaped}\\}`, "g");
       return { figures, questions: state.questions.map((question) => ({ ...question, source: question.source.replace(centered, "").replace(bare, "") })) };
     }),
-  listOpen: saved?.listOpen ?? true,
+  listOpen: saved?.listOpen ?? (typeof window === "undefined" || window.innerWidth >= 1024),
+  keysOpen: saved?.keysOpen ?? true,
+  setKeysOpen: (keysOpen) => set({ keysOpen }),
   pendingFigure: null,
   setPendingFigure: (pendingFigure) => set({ pendingFigure }),
   setListOpen: (listOpen) => set({ listOpen }),
@@ -180,7 +184,7 @@ export const useQuestionStore = create<QuestionState>((set, get) => ({
     return unique;
   },
   select: (id) => set({ currentId: id }),
-  setEditorHeight: (height) => set({ editorHeight: clamp(height, 72, 520) }),
+  setEditorHeight: (height) => set({ editorHeight: clamp(height, 96, 560) }),
   setFontSize: (size) => set({ fontSize: clamp(size, 14, 80) }),
   setOpen: (open) => set({ open }),
   setPresentFontSize: (size) => set({ presentFontSize: clamp(size, 18, 120) }),
@@ -198,8 +202,8 @@ useQuestionStore.subscribe((state) => {
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => {
     try {
-      const { editMode, editorHeight, figures, fontSize, listOpen, presentDark, presentFontSize, questions } = state;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ editMode, editorHeight, figures, fontSize, listOpen, presentDark, presentFontSize, questions }));
+      const { editMode, editorHeight, figures, fontSize, keysOpen, listOpen, presentDark, presentFontSize, questions } = state;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ editMode, editorHeight, figures, fontSize, keysOpen, listOpen, presentDark, presentFontSize, questions }));
     } catch {
       /* storage full or blocked: the deck still lives in the project file */
     }

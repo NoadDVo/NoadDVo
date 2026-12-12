@@ -73,7 +73,8 @@ function ComposerScreen() {
   const [pasteOpen, setPasteOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [editorOpen, setEditorOpen] = useState(true);
-  const [keysOpen, setKeysOpen] = useState(true);
+  const keysOpen = useQuestionStore((state) => state.keysOpen);
+  const setKeysOpen = store.setKeysOpen;
   const editMode = useQuestionStore((state) => state.editMode);
   const reveal = showAnswers ? "solution" : "none";
 
@@ -286,10 +287,6 @@ function ComposerScreen() {
                   <ImageIcon size={13} /> Chèn hình ▾
                 </button>
               </span>
-              <button aria-pressed={keysOpen} className={clsx(chip, "inline-flex items-center gap-1", keysOpen && "!bg-arctic-raised font-bold")} onClick={() => setKeysOpen(!keysOpen)} title="Ẩn/hiện bàn phím toán" type="button">
-                ∑ Bàn phím toán {keysOpen ? "▾" : "▸"}
-              </button>
-              <span className="ml-auto hidden shrink-0 pl-2 text-[11px] text-arctic-muted md:inline">Phím toán tự thêm $…$ khi con trỏ đang ở ngoài công thức</span>
             </div>
             {figureMenu ? (
               <div className={clsx("mx-2 mb-1.5 grid gap-1 p-1.5 text-[12px] sm:grid-cols-2", isBrutal ? "border-[1.5px] border-arctic-border bg-arctic-surface" : "rounded-control border border-arctic-border/60 bg-arctic-raised")} role="menu">
@@ -307,11 +304,11 @@ function ComposerScreen() {
                 </MenuItem>
               </div>
             ) : null}
-            {keysOpen ? <MathKeyboardPanel onKey={(key) => insert(key.tex, !key.raw)} /> : null}
             {editorOpen ? (
+              <div className="flex min-w-0 items-stretch" style={{ height: editorHeight }}>
               <textarea
                 aria-label={editMode === "all" ? "Mã LaTeX của cả đề" : "Mã LaTeX của câu hỏi"}
-                className="block w-full resize-none border-0 bg-arctic-background/60 px-3 py-2 font-mono text-[13px] leading-[1.5] text-arctic-text outline-none"
+                className="block h-full min-w-0 flex-1 resize-none border-0 bg-arctic-background/60 px-3 py-2 font-mono text-[13px] leading-[1.5] text-arctic-text outline-none"
                 onBlur={() => {
                   if (editMode === "all") {
                     const numbered = numberBlocks(docText);
@@ -329,9 +326,23 @@ function ComposerScreen() {
                 }}
                 ref={editor}
                 spellCheck={false}
-                style={{ height: editorHeight }}
                 value={value}
               />
+              {keysOpen ? (
+                <MathKeyboardPanel onClose={() => setKeysOpen(false)} onKey={(key) => insert(key.tex, !key.raw)} />
+              ) : (
+                <button
+                  className={clsx("flex w-8 shrink-0 flex-col items-center justify-center gap-1 text-[11px] font-semibold", isBrutal ? "border-l-[1.5px] border-arctic-border bg-arctic-surface hover:bg-arctic-primary" : "border-l border-arctic-border/40 bg-arctic-surface text-arctic-muted hover:bg-arctic-raised hover:text-arctic-text")}
+                  aria-label="Mở bàn phím toán"
+                  onClick={() => setKeysOpen(true)}
+                  title="Mở bàn phím toán"
+                  type="button"
+                >
+                  <span className="text-[15px]">∑</span>
+                  <span className="[writing-mode:vertical-rl]">Bàn phím toán</span>
+                </button>
+              )}
+              </div>
             ) : null}
           </div>
         </div>
