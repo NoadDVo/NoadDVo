@@ -1,5 +1,17 @@
 import { clsx } from "clsx";
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Grid3x3, Maximize, Minus, Pause, Play, Plus, X } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Grid3x3,
+  Maximize,
+  Minus,
+  Pause,
+  Play,
+  Plus,
+  X,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { useGeometryStore } from "../../app/store/geometryStore";
@@ -8,7 +20,12 @@ import { fitViewportToObjects } from "../../core/context/actions/CanvasActions";
 import { buildConstructionSteps } from "../../core/geometry/constructionSteps";
 import { Canvas } from "../canvas";
 import { useStepStore } from "./stepStore";
-import { AnnotationControls, AnnotationOverlay, handleAnnotationKey, useAnnotations } from "../presentation/Annotations";
+import {
+  AnnotationControls,
+  AnnotationOverlay,
+  handleAnnotationKey,
+  useAnnotations,
+} from "../presentation/Annotations";
 
 /**
  * "Trình chiếu hình vẽ": the canvas alone, full screen, revealing the figure one
@@ -38,14 +55,21 @@ export function FigurePresenter() {
   const fit = () => fitViewportToObjects(useGeometryStore.getState().objects);
   const zoom = (factor: number) => {
     const viewport = useViewportStore.getState();
-    viewport.zoomAt({ x: viewport.viewport.width / 2, y: viewport.viewport.height / 2 }, factor);
+    viewport.zoomAt(
+      { x: viewport.viewport.width / 2, y: viewport.viewport.height / 2 },
+      factor,
+    );
   };
   const toggleGrid = () => {
     const viewport = useViewportStore.getState();
-    viewport.updateCanvasSettings({ showAxes: !viewport.showGrid, showGrid: !viewport.showGrid });
+    viewport.updateCanvasSettings({
+      showAxes: !viewport.showGrid,
+      showGrid: !viewport.showGrid,
+    });
   };
   const exit = () => {
-    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    if (document.fullscreenElement)
+      void document.exitFullscreen().catch(() => undefined);
     useStepStore.getState().setPresenting(false);
   };
 
@@ -53,11 +77,14 @@ export function FigurePresenter() {
   useEffect(() => {
     void document.documentElement.requestFullscreen?.().catch(() => undefined);
     useGeometryStore.getState().clearSelection();
-    const count = buildConstructionSteps(useGeometryStore.getState().objects).length;
+    const count = buildConstructionSteps(
+      useGeometryStore.getState().objects,
+    ).length;
     useStepStore.getState().setLimit(count > 1 ? 1 : null);
     const timer = setTimeout(fit, 250);
     const onFullscreen = () => {
-      if (!document.fullscreenElement && !penHeld.current) useStepStore.getState().setPresenting(false);
+      if (!document.fullscreenElement && !penHeld.current)
+        useStepStore.getState().setPresenting(false);
       if (penHeld.current) notesRef.current.setTool(null);
       setTimeout(fit, 150);
     };
@@ -85,15 +112,21 @@ export function FigurePresenter() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+      if (
+        target &&
+        (target.tagName === "INPUT" || target.tagName === "TEXTAREA")
+      )
+        return;
       if (handleAnnotationKey(event, notes)) {
         event.preventDefault();
         event.stopPropagation();
         return;
       }
       const key = event.key;
-      if (["ArrowRight", "PageDown", "ArrowDown"].includes(key)) go(current + 1);
-      else if (["ArrowLeft", "PageUp", "ArrowUp"].includes(key)) go(current - 1);
+      if (["ArrowRight", "PageDown", "ArrowDown"].includes(key))
+        go(current + 1);
+      else if (["ArrowLeft", "PageUp", "ArrowUp"].includes(key))
+        go(current - 1);
       else if (key === "Home") go(1);
       else if (key === "End") go(steps.length);
       else if (key === " ") {
@@ -124,11 +157,103 @@ export function FigurePresenter() {
     };
   }, []);
 
-  const description = current > 0 && current <= steps.length ? steps[current - 1]?.description : "";
-  const button = "inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-lg bg-black/5 px-3 text-[15px] font-semibold hover:bg-black/10";
+  const description =
+    current > 0 && current <= steps.length
+      ? steps[current - 1]?.description
+      : "";
+  const button =
+    "inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-lg bg-black/5 px-3 text-[15px] font-semibold hover:bg-black/10";
 
   return (
-    <div aria-label="Trình chiếu hình vẽ" className="fixed inset-0 z-[80] flex flex-col bg-white text-[#0b0f14]" onMouseMove={wake} onTouchStart={wake} role="dialog">
+    <div
+      aria-label="Trình chiếu hình vẽ"
+      className="fixed inset-0 z-[80] flex flex-col bg-white text-[#0b0f14]"
+      onMouseMove={wake}
+      onTouchStart={wake}
+      role="dialog"
+    >
+      {/* Toolbar sits in its own row at the top, out of the drawing's way. */}
+      <div
+        className={clsx(
+          "relative z-10 flex shrink-0 justify-center px-4 pt-3 pb-2 transition-opacity duration-300",
+          controlsVisible ? "opacity-100" : "pointer-events-none opacity-0",
+        )}
+      >
+        <div className="flex flex-wrap items-center justify-center gap-1.5 rounded-xl bg-white p-1.5 shadow-sm ring-1 ring-black/10">
+          <Control
+            className={button}
+            label="Bước đầu (Home)"
+            onClick={() => go(1)}
+          >
+            <ChevronsLeft size={18} />
+          </Control>
+          <Control
+            className={button}
+            label="Bước trước (←)"
+            onClick={() => go(current - 1)}
+          >
+            <ChevronLeft size={18} />
+          </Control>
+          <Control
+            className={clsx(button, playing && "!bg-green-600 !text-white")}
+            label="Tự chạy từng bước (Space)"
+            onClick={() => {
+              if (!playing && current >= steps.length) store.setLimit(1);
+              store.setPlaying(!playing);
+            }}
+          >
+            {playing ? <Pause size={17} /> : <Play size={17} />}
+          </Control>
+          <Control
+            className={button}
+            label="Bước sau (→)"
+            onClick={() => go(current + 1)}
+          >
+            <ChevronRight size={18} />
+          </Control>
+          <Control
+            className={button}
+            label="Hiện cả hình (End)"
+            onClick={() => go(steps.length)}
+          >
+            <ChevronsRight size={18} />
+          </Control>
+          <span className="mx-1 h-6 w-px bg-black/10" />
+          <Control
+            className={button}
+            label="Thu nhỏ (−)"
+            onClick={() => zoom(1 / 1.2)}
+          >
+            <Minus size={17} />
+          </Control>
+          <Control
+            className={button}
+            label="Phóng to (+)"
+            onClick={() => zoom(1.2)}
+          >
+            <Plus size={17} />
+          </Control>
+          <Control className={button} label="Vừa khung hình (F)" onClick={fit}>
+            <Maximize size={17} />
+          </Control>
+          <Control
+            className={clsx(button, showGrid && "!bg-black/15")}
+            label="Bật/tắt lưới và trục (L)"
+            onClick={toggleGrid}
+          >
+            <Grid3x3 size={17} />
+          </Control>
+          <span className="mx-1 h-6 w-px bg-black/10" />
+          <AnnotationControls buttonClass={button} dark={false} notes={notes} />
+          <Control
+            className={button}
+            label="Thoát trình chiếu (Esc)"
+            onClick={exit}
+          >
+            <X size={17} />
+          </Control>
+        </div>
+      </div>
       <div className="relative min-h-0 flex-1">
         <div className="h-full [&>*]:h-full">
           <Canvas />
@@ -143,58 +268,29 @@ export function FigurePresenter() {
           <span className="text-[24px] leading-snug">{description}</span>
         </div>
       ) : null}
-
-      <div className={clsx("pointer-events-none absolute inset-x-0 bottom-[76px] z-10 flex justify-center transition-opacity duration-300", controlsVisible ? "opacity-100" : "opacity-0")}>
-        <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-xl bg-white p-1.5 shadow-lg ring-1 ring-black/10">
-          <Control className={button} label="Bước đầu (Home)" onClick={() => go(1)}>
-            <ChevronsLeft size={18} />
-          </Control>
-          <Control className={button} label="Bước trước (←)" onClick={() => go(current - 1)}>
-            <ChevronLeft size={18} />
-          </Control>
-          <Control
-            className={clsx(button, playing && "!bg-green-600 !text-white")}
-            label="Tự chạy từng bước (Space)"
-            onClick={() => {
-              if (!playing && current >= steps.length) store.setLimit(1);
-              store.setPlaying(!playing);
-            }}
-          >
-            {playing ? <Pause size={17} /> : <Play size={17} />}
-          </Control>
-          <Control className={button} label="Bước sau (→)" onClick={() => go(current + 1)}>
-            <ChevronRight size={18} />
-          </Control>
-          <Control className={button} label="Hiện cả hình (End)" onClick={() => go(steps.length)}>
-            <ChevronsRight size={18} />
-          </Control>
-          <span className="mx-1 h-6 w-px bg-black/10" />
-          <Control className={button} label="Thu nhỏ (−)" onClick={() => zoom(1 / 1.2)}>
-            <Minus size={17} />
-          </Control>
-          <Control className={button} label="Phóng to (+)" onClick={() => zoom(1.2)}>
-            <Plus size={17} />
-          </Control>
-          <Control className={button} label="Vừa khung hình (F)" onClick={fit}>
-            <Maximize size={17} />
-          </Control>
-          <Control className={clsx(button, showGrid && "!bg-black/15")} label="Bật/tắt lưới và trục (L)" onClick={toggleGrid}>
-            <Grid3x3 size={17} />
-          </Control>
-          <span className="mx-1 h-6 w-px bg-black/10" />
-          <AnnotationControls buttonClass={button} dark={false} notes={notes} />
-          <Control className={button} label="Thoát trình chiếu (Esc)" onClick={exit}>
-            <X size={17} />
-          </Control>
-        </div>
-      </div>
     </div>
   );
 }
 
-function Control({ label, onClick, className, children }: { readonly label: string; readonly onClick: () => void; readonly className: string; readonly children: ReactNode }) {
+function Control({
+  label,
+  onClick,
+  className,
+  children,
+}: {
+  readonly label: string;
+  readonly onClick: () => void;
+  readonly className: string;
+  readonly children: ReactNode;
+}) {
   return (
-    <button aria-label={label} className={className} onClick={onClick} title={label} type="button">
+    <button
+      aria-label={label}
+      className={className}
+      onClick={onClick}
+      title={label}
+      type="button"
+    >
       {children}
     </button>
   );
