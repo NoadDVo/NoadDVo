@@ -105,10 +105,21 @@ export const AUDIT_CASES: readonly AuditCase[] = [
   },
   {
     clicks: [named("C"), { x: 3, y: 0 }],
-    // From a point to a segment the tool draws the perpendicular segment to the foot.
-    expect: ["point", "segment"],
+    // A full perpendicular line through C and its foot on AB (plus a hidden direction helper).
+    expect: ["point", "line"],
     name: "perpendicular through C to AB",
     setup: [{ clicks: [named("A"), named("B")], tool: "segment" }],
+    tool: "perpendicular",
+  },
+  {
+    // A point already on the line: the perpendicular goes through it (no new foot).
+    clicks: [{ x: 3, y: 0 }, { x: 4.5, y: 0 }],
+    expect: ["line"],
+    name: "perpendicular at a point on AB",
+    setup: [
+      { clicks: [named("A"), named("B")], tool: "segment" },
+      { clicks: [{ x: 3, y: 0 }], tool: "point" },
+    ],
     tool: "perpendicular",
   },
   {

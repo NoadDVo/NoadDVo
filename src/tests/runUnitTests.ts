@@ -22,7 +22,7 @@ import { runToolAuditTests } from "./audit/toolAudit.test";
 import { runTikzParserTests } from "./tikz/tikzParser.test";
 import { runLineStylesTests } from "./tikz/lineStyles.test";
 import { runDocumentWrapperTests, runMarkConsistencyTests } from "./tikz/documentWrapper.test";
-import { runQuestionTests } from "./questions/questions.test";
+import { runQuestionDocxTests, runQuestionTests } from "./questions/questions.test";
 import { runWorkspaceUxTests } from "./workspace/workspaceUx.test";
 
 const suites = [
@@ -52,24 +52,27 @@ const suites = [
   ["line-styles", runLineStylesTests],
   ["document-wrapper", runDocumentWrapperTests],
   ["questions", runQuestionTests],
+  ["questions-docx", runQuestionDocxTests],
   ["mark-consistency", runMarkConsistencyTests],
 ] as const;
 
 // Run every suite and report all failures, instead of stopping at the first one.
 const failures: string[] = [];
 
-suites.forEach(([name, run]) => {
-  try {
-    run();
-    console.log(`ok ${name}`);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    failures.push(`${name}: ${message}`);
-    console.log(`FAIL ${name}: ${message}`);
+void (async () => {
+  for (const [name, run] of suites) {
+    try {
+      await run();
+      console.log(`ok ${name}`);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      failures.push(`${name}: ${message}`);
+      console.log(`FAIL ${name}: ${message}`);
+    }
   }
-});
 
-if (failures.length > 0) {
-  console.log(`\n${failures.length} suite(s) failed.`);
-  process.exitCode = 1;
-}
+  if (failures.length > 0) {
+    console.log(`\n${failures.length} suite(s) failed.`);
+    process.exitCode = 1;
+  }
+})();

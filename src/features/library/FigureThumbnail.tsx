@@ -28,13 +28,29 @@ export function FigureThumbnail({ objects, size = 132 }: { readonly objects: Geo
           strokeWidth={path.fill ? 0 : content.unit * 1.4}
         />
       ))}
+      {content.labels.map((label, index) => (
+        <text
+          dominantBaseline="central"
+          fill="currentColor"
+          fontFamily="'Times New Roman', serif"
+          fontSize={content.unit * 9}
+          fontStyle="italic"
+          key={`t${index}`}
+          textAnchor="middle"
+          x={label.x}
+          y={label.y}
+        >
+          {label.text}
+        </text>
+      ))}
     </svg>
   );
 }
 
 type ThumbPath = { readonly d: string; readonly dashed?: boolean; readonly fill?: boolean };
+type ThumbLabel = { readonly text: string; readonly x: number; readonly y: number };
 
-function buildThumbnail(objects: GeometryObjectRecord): { viewBox: string; paths: ThumbPath[]; unit: number } | null {
+function buildThumbnail(objects: GeometryObjectRecord): { viewBox: string; paths: ThumbPath[]; labels: ThumbLabel[]; unit: number } | null {
   const point = (id: string) => {
     const found = objects[id];
     return found?.type === "point" ? found : null;
@@ -121,11 +137,33 @@ function buildThumbnail(objects: GeometryObjectRecord): { viewBox: string; paths
 
   if (xs.length === 0) return null;
 
+  // Point names, pushed away from the middle of the figure so they sit outside it.
+  const named = shownPoints.filter((p) => p.name && p.name.length <= 3 && p.style.labelVisible !== false);
+  const cx = shownPoints.reduce((sum, p) => sum + p.x, 0) / Math.max(1, shownPoints.length);
+  const cy = shownPoints.reduce((sum, p) => sum + p.y, 0) / Math.max(1, shownPoints.length);
+  const labels: ThumbLabel[] = named.map((p) => {
+    let dx = p.x - cx;
+    let dy = p.y - cy;
+    const length = Math.hypot(dx, dy);
+    if (length < 1e-9) {
+      dx = 0.7;
+      dy = 0.7;
+    } else {
+      dx /= length;
+      dy /= length;
+    }
+    const x = p.x + dx * unit * 8;
+    const y = -(p.y + dy * unit * 8);
+    xs.push(x);
+    ys.push(y);
+    return { text: p.name!, x, y };
+  });
+
   const minX = Math.min(...xs);
   const minY = Math.min(...ys);
   const width = Math.max(1, Math.max(...xs) - minX);
   const height = Math.max(1, Math.max(...ys) - minY);
   const pad = Math.max(width, height) * 0.08;
 
-  return { paths, unit, viewBox: `${minX - pad} ${minY - pad} ${width + 2 * pad} ${height + 2 * pad}` };
+  return { labels, paths, unit, viewBox: `${minX - pad} ${minY - pad} ${width + 2 * pad} ${height + 2 * pad}` };
 }

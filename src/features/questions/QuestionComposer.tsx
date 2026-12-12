@@ -16,6 +16,7 @@ import {
   RefreshCw,
   Trash2,
   X,
+  FileText,
 } from "lucide-react";
 import { ListOrdered } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -32,6 +33,7 @@ import { Button } from "../../ui/primitives";
 import { QuestionPresenter } from "./QuestionPresenter";
 import { attachCanvasFigure, startDrawing } from "./figureActions";
 import { deckToExBlocks, deckToTex, downloadText, figureFromCanvas, printDeck } from "./questionExport";
+import { deckToDocx, rasterizeInBrowser } from "./questionDocx";
 import { answerKey, questionToHtml } from "./questionHtml";
 import { currentDeck, NEW_CHOICE_QUESTION, useQuestionStore } from "./questionStore";
 import { MathKeyboardPanel } from "./MathKeyboardPanel";
@@ -143,7 +145,12 @@ function ComposerScreen() {
         setKeysOpen(false);
         return;
       }
-      if (event.key === "Escape" && !pasteOpen && !exportOpen) store.setOpen(false);
+      if (event.key === "Escape" && (pasteOpen || exportOpen)) {
+        setPasteOpen(false);
+        setExportOpen(false);
+        return;
+      }
+      if (event.key === "Escape") store.setOpen(false);
       if (event.key === "F5" || (event.key === "Enter" && event.ctrlKey && event.shiftKey)) {
         event.preventDefault();
         store.setPresenting(true);
@@ -555,6 +562,7 @@ function ExportDialog({ onClose }: { readonly onClose: () => void }) {
   const [shuffleQuestions, setShuffleQuestions] = useState(false);
   const [shuffleOptions, setShuffleOptions] = useState(false);
   const [reveal, setReveal] = useState<"none" | "answer" | "solution">("none");
+  const [wordBusy, setWordBusy] = useState(false);
   const options = { code: code.trim() || undefined, shuffleOptions, shuffleQuestions };
   const deck = currentDeck();
   const name = (suffix: string) => `de-${code.trim() || "goc"}${suffix}.tex`;
@@ -574,15 +582,39 @@ function ExportDialog({ onClose }: { readonly onClose: () => void }) {
         <input checked={shuffleOptions} onChange={(event) => setShuffleOptions(event.target.checked)} type="checkbox" /> Trộn phương án A, B, C, D (đáp án tự đổi theo)
       </label>
       <label className={row}>
-        Khi in:
+        Khi in / xuất Word:
         <select className="h-8 rounded-control border border-arctic-border/60 bg-arctic-background px-2" onChange={(event) => setReveal(event.target.value as typeof reveal)} value={reveal}>
           <option value="none">Đề cho học sinh (đáp án ở trang cuối)</option>
           <option value="answer">Có đánh dấu đáp án</option>
           <option value="solution">Có đáp án và lời giải</option>
         </select>
       </label>
-      <div className="grid gap-2 sm:grid-cols-3">
-        <Button icon={<Download size={14} />} onClick={() => downloadText(deckToTex(deck, options), name(""))} size="sm" title="Tệp .tex đầy đủ dùng gói ex_test, kèm TikZ của hình và bảng đáp án" variant="primary">
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Button
+          disabled={wordBusy}
+          icon={<FileText size={14} />}
+          onClick={() => {
+            setWordBusy(true);
+            void deckToDocx(deck, { ...options, reveal }, rasterizeInBrowser)
+              .then((bytes) => {
+                const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }));
+                const anchor = document.createElement("a");
+                anchor.href = url;
+                anchor.download = name("").replace(/\.tex$/, ".docx");
+                anchor.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                notify("Đã tạo tệp Word. Công thức mở được bằng Equation của Word.", "success");
+              })
+              .catch(() => notify("Không tạo được tệp Word.", "error"))
+              .finally(() => setWordBusy(false));
+          }}
+          size="sm"
+          title="Tệp Word: công thức là Equation sửa được, hình chèn thành ảnh, kèm bảng đáp án (hoặc đáp án, lời giải theo lựa chọn “Khi in”)"
+          variant="primary"
+        >
+          {wordBusy ? "Đang tạo…" : "Tải Word (.docx)"}
+        </Button>
+        <Button icon={<Download size={14} />} onClick={() => downloadText(deckToTex(deck, options), name(""))} size="sm" title="Tệp .tex đầy đủ dùng gói ex_test, kèm TikZ của hình và bảng đáp án" variant="secondary">
           Tải .tex
         </Button>
         <Button icon={<Printer size={14} />} onClick={() => printDeck(deck, reveal, options) || notify("Trình duyệt chặn cửa sổ in. Cho phép cửa sổ bật lên rồi thử lại.", "error")} size="sm" title="In hoặc chọn “Lưu thành PDF”" variant="secondary">

@@ -10,7 +10,6 @@ import {
   createConstructionId,
   getHitLinearSource,
   getHitPoint,
-  hasLineWithEndpoints,
 } from "./ConstructionToolUtils";
 import { createNamedDerivedPoint } from "./PointTool";
 import type { ToolContext, ToolPointerEvent } from "./ToolContext";
@@ -24,13 +23,12 @@ function isPointOnLinearObject(anchorPoint: PointObject, obj: LineObject | RayOb
 
 export class PerpendicularLineTool extends BaseTool {
   private anchorPoint = null as PointObject | null;
-  private parentLine = null as LineObject | RayObject | SegmentObject | null;
 
   constructor() {
     super({
       cursor: "crosshair",
       id: "perpendicular",
-      name: "Perpendicular Line",
+      name: "Đường vuông góc",
       shortcut: "N",
     });
   }
@@ -53,31 +51,13 @@ export class PerpendicularLineTool extends BaseTool {
       return;
     }
 
-    if (!this.parentLine) {
-      const sourceLine = getHitLinearSource(event, context);
+    const sourceLine = getHitLinearSource(event, context);
 
-      if (!sourceLine) {
-        return;
-      }
-
-      // Check if anchorPoint lies on sourceLine
-      if (isPointOnLinearObject(this.anchorPoint, sourceLine)) {
-        this.parentLine = sourceLine as any;
-        context.selectObject(sourceLine.id);
-        return;
-      }
-
-      // If it doesn't lie on it, draw perpendicular from anchorPoint to sourceLine
-      this.createLine(this.anchorPoint, undefined, sourceLine as any, context);
+    if (!sourceLine) {
       return;
     }
 
-    const targetLine = getHitLinearSource(event, context);
-    if (!targetLine) {
-      return;
-    }
-
-    this.createLine(this.anchorPoint, this.parentLine, targetLine as any, context);
+    this.createLine(this.anchorPoint, sourceLine as LineObject | RayObject | SegmentObject, context);
   }
 
   pointerMove(event: ToolPointerEvent, context: ToolContext): void {
@@ -91,15 +71,6 @@ export class PerpendicularLineTool extends BaseTool {
   renderPreview(context: ToolContext) {
     if (!this.anchorPoint) {
       return null;
-    }
-
-    if (this.parentLine) {
-      // Draw perpendicular constrained line preview (approximate for now)
-      // Ideally we would compute the actual constrained point, but for now we just draw to pointer
-      return renderPreviewPolyline({
-        points: [this.anchorPoint, context.pointerWorld],
-        viewport: context.viewport,
-      });
     }
 
     return renderPreviewPolyline({
@@ -120,99 +91,69 @@ export class PerpendicularLineTool extends BaseTool {
     this.resetState("reset");
   }
 
-  private createLine(
-    anchorPoint: PointObject,
-    parentLine: LineObject | RayObject | SegmentObject | undefined,
-    sourceLine: LineObject | RayObject | SegmentObject,
-    context: ToolContext,
-  ): void {
-    let construction: any;
-    if (parentLine) {
-      construction = {
-        type: "perpendicular-intersection-point" as const,
-        pointId: anchorPoint.id,
-        parentLineId: parentLine.id,
-        targetLineId: sourceLine.id,
-      };
-    } else {
-      construction = {
-        lineId: sourceLine.id,
-        pointId: anchorPoint.id,
-        type: "line-projection-point" as const,
-      };
-    }
+  /**
+   * The perpendicular line through `anchorPoint` to `sourceLine` (a full line, drawn on both
+   * sides), its foot H on the source line (unless the point is already on it) and the right-angle mark.
+   */
+  private createLine(anchorPoint: PointObject, sourceLine: LineObject | RayObject | SegmentObject, context: ToolContext): void {
+    const directionConstruction = { lineId: sourceLine.id, pointId: anchorPoint.id, type: "perpendicular-line-point" as const };
+    const directionPosition = recomputeConstructedPoint(directionConstruction, context.objects);
+    const footConstruction = { lineId: sourceLine.id, pointId: anchorPoint.id, type: "line-projection-point" as const };
+    const footPosition = recomputeConstructedPoint(footConstruction, context.objects);
 
-    const footPointPos = recomputeConstructedPoint(construction, context.objects);
-
-    if (!footPointPos) {
+    if (!directionPosition || !footPosition) {
       this.reset();
       this.transitionState("waitingInput", "await-input");
       return;
     }
 
-    const footPoint = createNamedDerivedPoint(
-      footPointPos,
-      context.objects,
-      construction,
-    );
-
-    if (hasLineWithEndpoints(anchorPoint.id, footPoint.id, context.objects)) {
-      this.reset();
-      this.transitionState("waitingInput", "await-input");
-      return;
-    }
+    const onLine = isPointOnLinearObject(anchorPoint, sourceLine) || Math.hypot(footPosition.x - anchorPoint.x, footPosition.y - anchorPoint.y) < 1e-6;
+    // Hidden helper fixing the direction; its own prefix so it never takes the next letter.
+    const helper: PointObject = { ...createNamedDerivedPoint(directionPosition, context.objects, directionConstruction, { namePrefix: `vg${Date.now().toString(36)}`, visible: false }), visible: false };
 
     context.beginHistoryTransaction("construction", "Create perpendicular line");
-    if (!context.addObject(footPoint)) {
+    if (!context.addObject(helper)) {
       context.cancelHistoryTransaction();
-
+      this.reset();
       return;
     }
 
-    const segmentId = createConstructionId("segment-construction");
-    const segment: any = {
-      createdAt: Date.now(),
-      dependencies: [footPoint.id, anchorPoint.id],
-      dependents: [],
-      endPointId: anchorPoint.id,
-      id: segmentId,
-      locked: false,
-      name: "Perpendicular Altitude",
-      specialLineKind: "altitude",
-      startPointId: footPoint.id,
-      style: {
-        dash: "solid",
-        fill: "transparent",
-        fillOpacity: 0.1,
-        labelVisible: true,
-        stroke: "#747b84",
-        strokeOpacity: 0.72,
-        strokeWidth: 1.4,
-      },
-      type: "segment",
-      updatedAt: Date.now(),
-      visible: true,
-    };
+    if (!onLine) {
+      const foot = createNamedDerivedPoint(footPosition, context.objects, footConstruction);
+      context.addObject(foot);
+    }
 
-    if (context.addObject(segment)) {
-      context.selectObject(segment.id);
-      context.setHoveredObject(segment.id);
+    const now = Date.now();
+    const line: LineObject = {
+      createdAt: now,
+      dependencies: [anchorPoint.id, helper.id, sourceLine.id],
+      dependents: [],
+      id: createConstructionId("perpendicular-line"),
+      lineKind: "perpendicular",
+      locked: false,
+      pointAId: anchorPoint.id,
+      pointBId: helper.id,
+      sourceLineId: sourceLine.id,
+      style: { ...anchorPoint.style, dash: "solid", fill: "transparent", fillOpacity: 0, stroke: "#0b0f14", strokeOpacity: 1, strokeWidth: 1.6 },
+      type: "line",
+      updatedAt: now,
+      visible: true,
+    } as LineObject;
+
+    if (context.addObject(line)) {
+      context.selectObject(line.id);
       context.commitHistoryTransaction();
       this.transitionState("completed", "complete");
-      this.reset();
-      this.transitionState("waitingInput", "await-input");
-
-      return;
+    } else {
+      context.cancelHistoryTransaction();
     }
 
-    context.commitHistoryTransaction();
     this.reset();
     this.transitionState("waitingInput", "await-input");
   }
 
   private reset(): void {
     this.anchorPoint = null;
-    this.parentLine = null;
   }
 }
 

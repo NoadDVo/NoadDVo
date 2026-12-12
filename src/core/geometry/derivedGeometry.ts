@@ -275,18 +275,24 @@ export function getBoundedLineEndpoints(
   const dirX = dx / length;
   const dirY = dy / length;
 
-  // 1. Perpendicular Line (from C to foot H)
-  // 1. Perpendicular Line (from anchor to foot)
+  // 1. Perpendicular line through A: spans A and the foot on the source line, extended on both sides
+  //    (works when A lies on the source line too).
   if (pointB.construction?.type === "perpendicular-line-point") {
     const sourceLine = objects[pointB.construction.lineId];
     if (sourceLine) {
       const srcA = objects[(sourceLine as any).pointAId || (sourceLine as any).startPointId];
       const srcB = objects[(sourceLine as any).pointBId || (sourceLine as any).endPointId || (sourceLine as any).throughPointId];
       if (srcA?.type === "point" && srcB?.type === "point") {
-        const intersection = lineLineIntersection(pointA, pointB, srcA, srcB)?.point;
-        if (intersection) {
-          return [pointA, intersection];
-        }
+        const foot = lineLineIntersection(pointA, pointB, srcA, srcB)?.point ?? pointA;
+        const tFoot = (foot.x - pointA.x) * dirX + (foot.y - pointA.y) * dirY;
+        const tMin = Math.min(0, tFoot);
+        const tMax = Math.max(0, tFoot);
+        const sourceLength = Math.hypot(srcB.x - srcA.x, srcB.y - srcA.y);
+        const extension = Math.max((tMax - tMin) * 0.35, sourceLength * 0.3, 1);
+        return [
+          { x: pointA.x + dirX * (tMin - extension), y: pointA.y + dirY * (tMin - extension) },
+          { x: pointA.x + dirX * (tMax + extension), y: pointA.y + dirY * (tMax + extension) },
+        ];
       }
     }
     return [pointA, pointB];

@@ -5,6 +5,9 @@ import { answerKey, optionColumns, questionToHtml } from "../../features/questio
 import { arrangeQuestions, deckToTex } from "../../features/questions/questionExport";
 import { blockIndexAt, deckToDocument, insideMath, numberBlocks } from "../../core/questions/deckText";
 import { useQuestionStore } from "../../features/questions/questionStore";
+import { deckToDocx, texToOmml } from "../../features/questions/questionDocx";
+import { latexToParagraphs } from "../../core/questions/latexRuns";
+import JSZip from "jszip";
 
 const CHOICE = String.raw`\begin{ex}%[Đề KT 15']
 	Cho tam giác $ABC$ vuông tại $A$, $AB=3$, $AC=4$. Độ dài $BC$ là
@@ -15,6 +18,19 @@ const CHOICE = String.raw`\begin{ex}%[Đề KT 15']
 	{$25$}
 	\loigiai{ $BC=\sqrt{3^2+4^2}=5$. }
 \end{ex}`;
+
+export async function runQuestionDocxTests(): Promise<void> {
+  assert(texToOmml("\\dfrac{a}{b}")?.includes("<m:f>") === true, "fraction becomes a Word equation");
+  const paragraphs = latexToParagraphs("Cho $x^2$ và \\textbf{đậm}.\n\n$$y=1$$");
+  assertEqual(paragraphs.length, 2, "blank line / display math split paragraphs");
+  assert(paragraphs[0]!.items.some((item) => item.kind === "math") && paragraphs[0]!.items.some((item) => item.kind === "text" && item.bold === true), "text, bold and math runs");
+  const deck = { figures: { H1: { id: "H1", objects: {}, svg: "<svg/>", tikz: "" } }, questions: [{ id: "a", source: CHOICE }, { id: "b", source: String.raw`\begin{ex}\immini{Hình bên. \choice{\True $1$}{$2$}{$3$}{$4$}}{\hinhve{H1}}\end{ex}` }] };
+  const bytes = await deckToDocx(deck, { code: "101", reveal: "none" }, async () => ({ data: new Uint8Array([137, 80, 78, 71]), height: 10, width: 10 }));
+  const zip = await JSZip.loadAsync(bytes);
+  const xml = await zip.file("word/document.xml")!.async("string");
+  assert(xml.includes("<m:oMath") && xml.includes("<wp:inline") && xml.includes("MÃ ĐỀ 101") && xml.includes("ĐÁP ÁN"), "docx has equations, the figure, code and key");
+  assert(zip.file("word/media/image1.png") !== null, "figure image stored");
+}
 
 export function runQuestionTests(): void {
   const q = parseQuestion(CHOICE);

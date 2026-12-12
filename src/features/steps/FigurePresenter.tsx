@@ -8,6 +8,7 @@ import { fitViewportToObjects } from "../../core/context/actions/CanvasActions";
 import { buildConstructionSteps } from "../../core/geometry/constructionSteps";
 import { Canvas } from "../canvas";
 import { useStepStore } from "./stepStore";
+import { AnnotationControls, AnnotationOverlay, handleAnnotationKey, useAnnotations } from "../presentation/Annotations";
 
 /**
  * "Trình chiếu hình vẽ": the canvas alone, full screen, revealing the figure one
@@ -24,6 +25,11 @@ export function FigurePresenter() {
   const [controlsVisible, setControlsVisible] = useState(true);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const store = useStepStore.getState();
+  const notes = useAnnotations("figure", false);
+  const penHeld = useRef(false);
+  penHeld.current = notes.tool !== null;
+  const notesRef = useRef(notes);
+  notesRef.current = notes;
 
   const go = (value: number) => {
     store.setPlaying(false);
@@ -51,7 +57,8 @@ export function FigurePresenter() {
     useStepStore.getState().setLimit(count > 1 ? 1 : null);
     const timer = setTimeout(fit, 250);
     const onFullscreen = () => {
-      if (!document.fullscreenElement) useStepStore.getState().setPresenting(false);
+      if (!document.fullscreenElement && !penHeld.current) useStepStore.getState().setPresenting(false);
+      if (penHeld.current) notesRef.current.setTool(null);
       setTimeout(fit, 150);
     };
     document.addEventListener("fullscreenchange", onFullscreen);
@@ -79,6 +86,11 @@ export function FigurePresenter() {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+      if (handleAnnotationKey(event, notes)) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       const key = event.key;
       if (["ArrowRight", "PageDown", "ArrowDown"].includes(key)) go(current + 1);
       else if (["ArrowLeft", "PageUp", "ArrowUp"].includes(key)) go(current - 1);
@@ -117,8 +129,11 @@ export function FigurePresenter() {
 
   return (
     <div aria-label="Trình chiếu hình vẽ" className="fixed inset-0 z-[80] flex flex-col bg-white text-[#0b0f14]" onMouseMove={wake} onTouchStart={wake} role="dialog">
-      <div className="relative min-h-0 flex-1 [&>*]:h-full">
-        <Canvas />
+      <div className="relative min-h-0 flex-1">
+        <div className="h-full [&>*]:h-full">
+          <Canvas />
+        </div>
+        <AnnotationOverlay notes={notes} />
       </div>
       {steps.length > 0 ? (
         <div className="shrink-0 border-t border-black/10 bg-white px-6 py-3 text-center">
@@ -129,7 +144,7 @@ export function FigurePresenter() {
         </div>
       ) : null}
 
-      <div className={clsx("pointer-events-none absolute inset-x-0 bottom-[76px] flex justify-center transition-opacity duration-300", controlsVisible ? "opacity-100" : "opacity-0")}>
+      <div className={clsx("pointer-events-none absolute inset-x-0 bottom-[76px] z-10 flex justify-center transition-opacity duration-300", controlsVisible ? "opacity-100" : "opacity-0")}>
         <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-xl bg-white p-1.5 shadow-lg ring-1 ring-black/10">
           <Control className={button} label="Bước đầu (Home)" onClick={() => go(1)}>
             <ChevronsLeft size={18} />
@@ -166,6 +181,8 @@ export function FigurePresenter() {
           <Control className={clsx(button, showGrid && "!bg-black/15")} label="Bật/tắt lưới và trục (L)" onClick={toggleGrid}>
             <Grid3x3 size={17} />
           </Control>
+          <span className="mx-1 h-6 w-px bg-black/10" />
+          <AnnotationControls buttonClass={button} dark={false} notes={notes} />
           <Control className={button} label="Thoát trình chiếu (Esc)" onClick={exit}>
             <X size={17} />
           </Control>

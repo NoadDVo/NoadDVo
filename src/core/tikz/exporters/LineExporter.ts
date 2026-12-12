@@ -2,7 +2,8 @@ import type { LineObject, Point2D, PointObject } from "../../geometry";
 import { intersectLinearObjects } from "../../geometry/constructions/ConstructionAlgorithms";
 import { midpoint, normalize, vectorFromPoints } from "../../geometry/math";
 import { formatPoint, strokeOptions } from "../TikzFormatter";
-import { linearPathText } from "../TikzLinear";
+import { linearPathText, partwayExpression } from "../TikzLinear";
+import { getBoundedLineEndpoints } from "../../geometry/derivedGeometry";
 import { creationIndex, emitArcsByDirections, emitEqualTicks, emitRightAngle, emitRightAngleAt } from "../TikzMarks";
 import { BISECTOR_INNER_MM, BISECTOR_OUTER_MM } from "../TikzMarks";
 import type { TikzExportContext, TikzObjectExporter } from "../TikzTypes";
@@ -164,7 +165,20 @@ export const LineExporter: TikzObjectExporter<LineObject> = {
     const nameB = context.nameRegistry.getPointName(pointB.id);
     const isHalfLine = object.lineKind === "angle-bisector-4step" || object.lineKind === "perpendicular-bisector-3step";
 
-    if (isHalfLine) {
+    // A perpendicular through a point: the same finite extent as on the canvas (both sides of the
+    // point and of the foot), not clipped to the whole picture.
+    const bounded = pointB.construction?.type === "perpendicular-line-point" ? getBoundedLineEndpoints(object, context.scene.objects) : null;
+    const length2 = (pointB.x - pointA.x) ** 2 + (pointB.y - pointA.y) ** 2;
+
+    if (bounded && length2 > 1e-12) {
+      const along = (end: Point2D) => ((end.x - pointA.x) * (pointB.x - pointA.x) + (end.y - pointA.y) * (pointB.y - pointA.y)) / length2;
+      const [startPoint, endPoint] = bounded;
+      const precision = context.options.coordinatePrecision;
+      const start = nameA && nameB ? partwayExpression(nameA, nameB, along(startPoint)) : formatPoint(startPoint, precision);
+      const end = nameA && nameB ? partwayExpression(nameA, nameB, along(endPoint)) : formatPoint(endPoint, precision);
+      if (start.startsWith("($") || end.startsWith("($")) context.libraries.add("calc");
+      context.scene.sections.shapes.push(`\\draw${optionText} ${start} -- ${end};`);
+    } else if (isHalfLine) {
       // These constructions draw a finite part of the line from the vertex/midpoint.
       const start = nameA ? `(${nameA})` : formatPoint(pointA, context.options.coordinatePrecision);
       const end = nameB ? `(${nameB})` : formatPoint(pointB, context.options.coordinatePrecision);

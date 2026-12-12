@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { parseQuestion } from "../../core/questions/exParser";
 import { questionToHtml, type RevealLevel } from "./questionHtml";
+import { AnnotationControls, AnnotationOverlay, handleAnnotationKey, useAnnotations } from "../presentation/Annotations";
 import { useQuestionStore } from "./questionStore";
 
 /**
@@ -26,6 +27,11 @@ export function QuestionPresenter() {
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touchStart = useRef<number | null>(null);
   const question = questions[Math.min(index, questions.length - 1)]!;
+  const notes = useAnnotations(question.id, dark);
+  const penHeld = useRef(false);
+  penHeld.current = notes.tool !== null;
+  const notesRef = useRef(notes);
+  notesRef.current = notes;
   const hasSolution = useMemo(() => Boolean(parseQuestion(question.source).solution), [question.source]);
   const html = useMemo(() => questionToHtml(question.source, index + 1, figures, reveal), [question.source, index, figures, reveal]);
 
@@ -46,7 +52,9 @@ export function QuestionPresenter() {
   useEffect(() => {
     void document.documentElement.requestFullscreen?.().catch(() => undefined);
     const onFullscreen = () => {
-      if (!document.fullscreenElement) useQuestionStore.getState().setPresenting(false);
+      // Esc while holding the pen only puts the pen down (the browser leaves full screen by itself).
+      if (!document.fullscreenElement && !penHeld.current) useQuestionStore.getState().setPresenting(false);
+      if (penHeld.current) notesRef.current.setTool(null);
     };
     document.addEventListener("fullscreenchange", onFullscreen);
     return () => document.removeEventListener("fullscreenchange", onFullscreen);
@@ -60,6 +68,10 @@ export function QuestionPresenter() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (handleAnnotationKey(event, notes)) {
+        event.preventDefault();
+        return;
+      }
       const key = event.key;
       if (["ArrowRight", "PageDown", "ArrowDown", "n", "N"].includes(key)) go(1);
       else if (["ArrowLeft", "PageUp", "ArrowUp", "p", "P"].includes(key)) go(-1);
@@ -98,6 +110,7 @@ export function QuestionPresenter() {
       className={clsx("fixed inset-0 z-[80] flex flex-col", dark ? "ndv-present-dark bg-[#0b1220] text-[#f8fafc]" : "bg-white text-[#0b0f14]")}
       onMouseMove={wake}
       onTouchEnd={(event) => {
+        if (notes.tool) return;
         const start = touchStart.current;
         const end = event.changedTouches[0]?.clientX;
         if (start !== null && end !== undefined && Math.abs(end - start) > 60) go(end < start ? 1 : -1);
@@ -119,7 +132,8 @@ export function QuestionPresenter() {
         <div className="ndv-q m-auto w-full max-w-[1600px]" dangerouslySetInnerHTML={{ __html: html }} style={{ fontSize, ["--ndv-q-accent" as string]: dark ? "#7dd3fc" : "#1d4ed8" }} />
       </div>
 
-      <div className={clsx("pointer-events-none absolute inset-x-0 bottom-3 flex justify-center transition-opacity duration-300", controlsVisible ? "opacity-100" : "opacity-0")}>
+      <AnnotationOverlay notes={notes} />
+      <div className={clsx("pointer-events-none absolute inset-x-0 bottom-3 z-10 flex justify-center transition-opacity duration-300", controlsVisible ? "opacity-100" : "opacity-0")}>
         <div className={clsx("pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-xl p-1.5 shadow-lg", dark ? "bg-[#1e293b]" : "bg-white ring-1 ring-black/10")}>
           <Control className={button} label="Câu trước (←)" onClick={() => go(-1)}>
             <ChevronLeft size={18} />
@@ -144,6 +158,7 @@ export function QuestionPresenter() {
           <Control className={clsx(button, timerOn && "!bg-amber-500 !text-white")} label="Đồng hồ đếm giờ (G)" onClick={() => setTimerOn((value) => !value)}>
             <Timer size={17} />
           </Control>
+          <AnnotationControls buttonClass={button} dark={dark} notes={notes} />
           <Control className={button} label="Thoát trình chiếu (Esc)" onClick={exit}>
             <X size={17} />
           </Control>
