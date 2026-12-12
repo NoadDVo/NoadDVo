@@ -20,8 +20,33 @@ const CHOICE = String.raw`\begin{ex}%[Đề KT 15']
 	\loigiai{ $BC=\sqrt{3^2+4^2}=5$. }
 \end{ex}`;
 
+/** Minimal XML well-formedness check: balanced tags and no stray '<' or '&'. */
+function isWellFormed(xml: string): boolean {
+  const stack: string[] = [];
+  const re = /<(\/?)([\w:-]+)(?:\s+[\w:-]+="[^"<]*")*\s*(\/?)>|<|&(?!(?:lt|gt|amp|quot|apos|#\d+|#x[0-9a-fA-F]+);)/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(xml))) {
+    if (!m[2]) return false;
+    if (m[3]) continue;
+    if (m[1]) { if (stack.pop() !== m[2]) return false; } else stack.push(m[2]);
+  }
+  return stack.length === 0;
+}
+
 export async function runQuestionDocxTests(): Promise<void> {
   assert(texToOmml("\\dfrac{a}{b}")?.includes("<m:f>") === true, "fraction becomes a Word equation");
+  // Word refuses the whole file on any of these, so check formulas that used to break it.
+  for (const tex of ["x<1", "a>b", "a\\le b", "\\overset{\\frown}{AB}", "\\displaystyle\\sum_{k=1}^{n}k=2", "\\int_0^1 x\\,dx=\\dfrac12", "\\text{với } x\\in\\mathbb{R}", "\\mathrm{C}_n^k"]) {
+    const omml = texToOmml(tex);
+    assert(omml !== null, `${tex} converts`);
+    assert(isWellFormed(omml!), `${tex} gives well-formed XML`);
+    assert(!omml!.includes("undefined"), `${tex} has no undefined values`);
+    assert(!/<m:argPr>/.test(omml!), `${tex} has no <m:argPr>`);
+    assert(!/<m:t[^>]*>[^<]*<m:/.test(omml!), `${tex} keeps elements out of <m:t>`);
+    assert(!/m:pos="/.test(omml!), `${tex} has no m:pos attribute`);
+    assert(!/<w:rPr>(?:(?!<\/w:rPr>).)*<\/w:rPr><m:rPr>/.test(omml!), `${tex}: m:rPr comes before w:rPr`);
+  }
+  assert(texToOmml("x<1")!.includes("&lt;"), "< is escaped");
   const paragraphs = latexToParagraphs("Cho $x^2$ và \\textbf{đậm}.\n\n$$y=1$$");
   assertEqual(paragraphs.length, 2, "blank line / display math split paragraphs");
   assert(paragraphs[0]!.items.some((item) => item.kind === "math") && paragraphs[0]!.items.some((item) => item.kind === "text" && item.bold === true), "text, bold and math runs");

@@ -23,8 +23,80 @@ const esc = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").
 
 type Run = { readonly bold?: boolean; readonly italic?: boolean; readonly underline?: boolean; readonly color?: string };
 function run(text: string, style: Run = {}): string {
-  const props = `${style.bold ? "<w:b/>" : ""}${style.italic ? "<w:i/>" : ""}${style.underline ? '<w:u w:val="single"/>' : ""}${style.color ? `<w:color w:val="${style.color}"/>` : ""}`;
+  // Word requires this order inside w:rPr: b, i, color, u.
+  const props = `${style.bold ? "<w:b/>" : ""}${style.italic ? "<w:i/>" : ""}${style.color ? `<w:color w:val="${style.color}"/>` : ""}${style.underline ? '<w:u w:val="single"/>' : ""}`;
   return `<w:r>${props ? `<w:rPr>${props}</w:rPr>` : ""}<w:t xml:space="preserve">${esc(text)}</w:t></w:r>`;
+}
+
+/**
+ * mathml2omml leaves a few things Word refuses (it is stricter than LibreOffice):
+ * attributes with the value "undefined", <m:nor/> together with <m:sty>, and an
+ * empty <w:rPr/> before <m:rPr> (wrong order). Clean them up.
+ */
+/** mathml2omml leaves the siblings after an n-ary operator (∑, ∫) as bare text inside <m:e>;
+ * wrap any text that is not inside <m:t> into its own math run. */
+export function wrapStrayText(omml: string): string {
+  let depthInT = 0;
+  return omml.replace(/(<[^>]+>)|([^<]+)/g, (_all, tag: string | undefined, text: string | undefined) => {
+    if (tag) {
+      if (/^<m:t[\s>]/.test(tag) && !tag.endsWith("/>")) depthInT++;
+      else if (tag === "</m:t>") depthInT = Math.max(0, depthInT - 1);
+      return tag;
+    }
+    const t = text ?? "";
+    if (depthInT > 0 || !t.trim()) return t;
+    return `<m:r><m:t xml:space="preserve">${t}</m:t></m:r>`;
+  });
+}
+
+export function sanitizeOmml(omml: string): string {
+  return wrapStrayText(omml)
+    .replace(/<m:\w+ m:val="undefined"\/>/g, "")
+    // <m:argPr> may only hold <m:argSz>; the scrLvl it gets is the default anyway.
+    .replace(/<m:argPr>(?:(?!<\/m:argPr>).)*<\/m:argPr>/g, "")
+    .replace(/<w:rPr\/>/g, "")
+    // <m:chr m:val="x" m:pos="top"/> → position belongs in its own <m:pos> element
+    .replace(/<m:chr m:val="([^"]*)" m:pos="(\w+)"\/>/g, '<m:chr m:val="$1"/><m:pos m:val="$2"/>')
+    .replace(/(<w:rPr>(?:(?!<\/w:rPr>).)*<\/w:rPr>)(<m:rPr>(?:(?!<\/m:rPr>).)*<\/m:rPr>)/g, "$2$1")
+    .replace(/<m:rPr>((?:(?!<\/m:rPr>).)*)<\/m:rPr>/g, (_match, inner: string) => {
+      const cleaned = inner.includes("<m:nor/>") ? inner.replace(/<m:sty m:val="\w+"\/>/g, "").replace(/<m:scr m:val="\w+"\/>/g, "") : inner;
+      return cleaned ? `<m:rPr>${cleaned}</m:rPr>` : "";
+    });
+}
+
+/** KaTeX wraps some constructs (e.g. \overset) in token elements like <mi><mover>…</mover></mi>;
+ * token elements may only hold text, so turn any token that contains child elements into <mrow>. */
+export function unwrapTokenElements(mathml: string): string {
+  const tokens = new Set(["mi", "mo", "mn", "mtext", "ms"]);
+  const tagRe = /<(\/?)([a-zA-Z][\w:-]*)([^>]*?)(\/?)>/g;
+  const stack: { name: string; start: number; nameEnd: number; hasChild: boolean }[] = [];
+  const renames: { at: number; len: number }[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = tagRe.exec(mathml))) {
+    const closing = m[1] ?? "";
+    const name = m[2] ?? "";
+    const selfClosing = m[4] ?? "";
+    if (closing) {
+      const open = stack.pop();
+      if (open && open.hasChild && tokens.has(open.name)) {
+        renames.push({ at: open.start + 1, len: open.name.length });
+        renames.push({ at: m.index + 2, len: name.length });
+      }
+      continue;
+    }
+    const parent = stack[stack.length - 1];
+    if (parent) parent.hasChild = true;
+    if (!selfClosing) stack.push({ name, start: m.index, nameEnd: m.index + 1 + name.length, hasChild: false });
+  }
+  renames.sort((x, y) => y.at - x.at);
+  let out = mathml;
+  for (const r of renames) {
+    const end = out.indexOf(">", r.at);
+    // drop token-only attributes (lspace, mathvariant…) along with the rename
+    const isClose = out[r.at - 1] === "/";
+    out = out.slice(0, r.at) + "mrow" + (isClose ? out.slice(r.at + r.len) : out.slice(end));
+  }
+  return out;
 }
 
 export function texToOmml(tex: string): string | null {
@@ -32,7 +104,15 @@ export function texToOmml(tex: string): string | null {
     const html = katex.renderToString(tex, { displayMode: false, output: "mathml", strict: "ignore", throwOnError: true });
     const mathml = /<math[\s\S]*<\/math>/.exec(html)?.[0];
     if (!mathml) return null;
-    return mml2omml(mathml.replace(/<annotation[\s\S]*?<\/annotation>/g, ""));
+    // mathml2omml decodes &lt; &gt; &amp; but never re-escapes them, which yields
+    // broken XML (Word refuses the file). Shield them with private-use characters.
+    const shielded = unwrapTokenElements(mathml)
+      .replace(/<annotation[\s\S]*?<\/annotation>/g, "")
+      .replace(/&lt;|&#60;|&#x3[cC];/g, "\uE000")
+      .replace(/&gt;|&#62;|&#x3[eE];/g, "\uE001")
+      .replace(/&amp;|&#38;|&#x26;/g, "\uE002");
+    const omml = mml2omml(shielded).replace(/\uE000/g, "&lt;").replace(/\uE001/g, "&gt;").replace(/\uE002/g, "&amp;");
+    return sanitizeOmml(omml);
   } catch {
     return null;
   }
@@ -193,7 +273,7 @@ export async function deckToDocx(deck: QuestionDeck, options: DocxOptions, raste
   const key = options.reveal === "none" ? builder.answerKey(sources) : "";
 
   const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>${title}${body}${key}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>${title}${body}${key}<w:p/><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
 
   const zip = new JSZip();
   zip.file(
