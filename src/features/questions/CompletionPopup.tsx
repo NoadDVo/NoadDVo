@@ -43,7 +43,7 @@ export function CompletionPopup({ items, active, left, top, onPick }: { readonly
   return (
     <div
       className={clsx(
-        "absolute z-40 w-[300px] overflow-hidden text-[12px]",
+        "absolute z-40 w-[260px] overflow-hidden text-[12px]",
         isBrutal ? "border-[1.5px] border-arctic-border bg-arctic-surface shadow-brutal-sm" : "rounded-[10px] border border-arctic-border/50 bg-arctic-surface shadow-xl",
       )}
       role="listbox"
@@ -60,11 +60,14 @@ export function CompletionPopup({ items, active, left, top, onPick }: { readonly
           type="button"
         >
           <span className="font-mono font-semibold">\{item.name}</span>
-          <span className="truncate text-arctic-muted">{item.hint}</span>
-          {item.preview ? <span className="ml-auto shrink-0 text-[13px]" dangerouslySetInnerHTML={{ __html: preview(item.preview) }} /> : null}
+          {item.preview ? (
+            <span className="ml-auto shrink-0 text-[13px]" dangerouslySetInnerHTML={{ __html: preview(item.preview) }} />
+          ) : (
+            <span className="ml-auto truncate text-arctic-muted">{item.hint}</span>
+          )}
         </button>
       ))}
-      <div className="border-t border-arctic-border/40 px-2.5 py-1 text-[10.5px] text-arctic-muted">↑ ↓ chọn · Enter / Tab chèn · Esc đóng</div>
+      <div className="border-t border-arctic-border/40 px-2.5 py-1 text-[10.5px] text-arctic-muted">↑↓ chọn · Enter chèn · Esc đóng</div>
     </div>
   );
 }

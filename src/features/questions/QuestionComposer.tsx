@@ -202,7 +202,7 @@ function ComposerScreen() {
     if (prefix === null || items.length === 0 || (items.length === 1 && items[0]!.name === prefix)) return setCompletion(null);
     const caret = caretPosition(area, area.selectionStart);
     const box = area.getBoundingClientRect();
-    const left = Math.min(Math.max(0, caret.left + area.offsetLeft), Math.max(0, box.width - 310));
+    const left = Math.min(Math.max(0, caret.left + area.offsetLeft), Math.max(0, box.width - 270));
     // Below the caret, or above it when the window has no room below (the editor sits at the bottom).
     const below = caret.top + area.offsetTop + 2;
     const height = 30 * Math.min(8, items.length) + 30;
