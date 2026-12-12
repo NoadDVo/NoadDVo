@@ -4,12 +4,20 @@ import { clsx } from "clsx";
  * NoadDVo logo: the letter N drawn as a geometry figure — three segments
  * through four labelled points, with a small right-angle mark at the foot.
  */
-export function BrandMark({ brutal }: { readonly brutal: boolean }) {
+export function BrandMark({ brutal, onClick, label, title }: { readonly brutal: boolean; readonly onClick?: () => void; readonly label?: string; readonly title?: string }) {
+  const Tag = onClick ? "button" : "div";
   return (
-    <div className="flex items-center gap-2.5" title="NoadDVo Geometry Studio">
+    <Tag
+      aria-label={onClick ? label : undefined}
+      className={clsx("flex shrink-0 items-center gap-2.5", onClick && "group cursor-pointer rounded-control focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-arctic-active")}
+      onClick={onClick}
+      title={title ?? "NoadDVo Geometry Studio"}
+      {...(onClick ? { type: "button" as const } : {})}
+    >
       <div
         className={clsx(
-          "flex size-10 items-center justify-center transition-colors duration-200",
+          "flex size-10 items-center justify-center transition-[colors,transform] duration-200",
+          onClick && "group-hover:-translate-y-px group-active:translate-y-px",
           brutal
             ? "rounded-none border-[1.5px] border-arctic-border bg-arctic-primary text-arctic-text shadow-brutal-sm"
             : "rounded-control bg-arctic-strong text-arctic-strong-text",
@@ -39,6 +47,6 @@ export function BrandMark({ brutal }: { readonly brutal: boolean }) {
       >
         Noad<span className={clsx("italic", brutal ? "text-arctic-active" : "text-arctic-strong opacity-70")}>DVo</span>
       </span>
-    </div>
+    </Tag>
   );
 }

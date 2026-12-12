@@ -12,7 +12,7 @@ import { ProjectMenu } from "./ProjectMenu";
 import { ProjectDialogs } from "./ProjectDialogs";
 import { ThemeGroup } from "./ThemeGroup";
 import { UndoRedoGroup } from "./UndoRedoGroup";
-import { FileQuestion, LayoutTemplate, MonitorPlay, PanelRight } from "lucide-react";
+import { LayoutTemplate, MonitorPlay, PanelRight } from "lucide-react";
 import { presentFigure } from "../../steps/stepStore";
 import { useQuestionStore } from "../../questions/questionStore";
 import { useLibraryStore } from "../../library/libraryStore";
@@ -46,7 +46,8 @@ export function TopBar() {
         isBrutal ? "border-b-[1.5px] border-arctic-border bg-arctic-header shadow-none" : "",
         !isBrutal ? "border-b border-transparent bg-arctic-background" : ""
       )}>
-        <BrandMark brutal={isBrutal} />
+        {/* The N logo switches between the drawing canvas and the question composer. */}
+        <BrandMark brutal={isBrutal} label="Soạn câu hỏi" onClick={() => useQuestionStore.getState().setOpen(true)} title="Bấm để chuyển sang Soạn câu hỏi" />
 
         <Divider orientation="vertical" className="my-4 hidden sm:block" />
         <UndoRedoGroup />
@@ -62,17 +63,6 @@ export function TopBar() {
             variant="panel-toggle"
           >
             <span className="hidden lg:inline">Trình chiếu</span>
-          </Button>
-          <Button
-            aria-label="Soạn câu hỏi"
-            className="max-sm:w-9 max-sm:px-0"
-            icon={<FileQuestion size={15} strokeWidth={2.2} />}
-            onClick={() => useQuestionStore.getState().setOpen(true)}
-            size="xs"
-            title="Soạn câu hỏi bằng LaTeX (ex_test) và trình chiếu cho học sinh"
-            variant="panel-toggle"
-          >
-            <span className="hidden lg:inline">Soạn câu hỏi</span>
           </Button>
           <Button
             className="max-sm:w-9 max-sm:px-0"
