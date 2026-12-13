@@ -1,14 +1,14 @@
 import JSZip from "jszip";
 
 import { latexToHtml } from "../../core/questions/latexHtml";
-import { expandFactorCommands, factorColumnRows, factorTreeSvg, factorTreeTikz, listLabeler, parseTabular, primeFactors } from "../../core/questions/latexExtras";
+import { columnRows, expandFactorCommands, factorColumnRows, factorTreeSvg, factorTreeTikz, listLabeler, parseTabular, parseTree, primeFactors, treeId, treeSvg } from "../../core/questions/latexExtras";
 import { factorTreeId, latexToParagraphs } from "../../core/questions/latexRuns";
 import { deckToDocx, texToOmml } from "../../features/questions/questionDocx";
 import { deckToTex } from "../../features/questions/questionExport";
 import { SNIPPET_GROUPS } from "../../features/questions/snippets";
 import { assert, assertEqual } from "../assert";
 
-const fill = (source: string) => source.replace("§", "60").replace(/\\phantichcay\{\}/g, "\\phantichcay{60}");
+const fill = (source: string) => source.replace("§{", "60{").replace("§", source.includes("\\phantich") ? "60" : "");
 
 export async function runSnippetTests(): Promise<void> {
   // List labels (enumitem short labels and label=…)
@@ -37,7 +37,23 @@ export async function runSnippetTests(): Promise<void> {
   assertEqual(JSON.stringify(factorColumnRows(12)), "[[12,2],[6,2],[3,3],[1,null]]", "column rows");
   assertEqual((factorTreeSvg(60)!.match(/<circle/g) ?? []).length, 4, "tree: every prime circled");
   assertEqual((factorTreeSvg(7)!.match(/<circle/g) ?? []).length, 1, "tree of a prime: one circle");
-  assert(factorTreeTikz(60)!.includes("\\draw (n0) -- (n1);") && !factorTreeTikz(60)!.includes("-- (1,1)"), "tikz tree lines end at nodes");
+  const tikz = factorTreeTikz(60)!;
+  assert(tikz.indexOf("\\draw") > tikz.lastIndexOf("\\node"), "tikz: every node before the lines");
+
+  // Hand-made diagrams: \sodocay{[…]} (forest bracket notation) and \sodocot{a & b \\ …}
+  const tree = parseTree("[60 [6 [2] [3]] [10 [2] [$5$]]]")!;
+  assertEqual(tree.label + ":" + tree.children.map((child) => child.label + "(" + child.children.map((leaf) => leaf.label).join(",") + ")").join(" "), "60:6(2,3) 10(2,5)", "bracket tree parsed");
+  assertEqual(parseTree("60 [2] [30]")!.children.length, 2, "outer brackets optional");
+  assert(parseTree("") === null, "empty tree");
+  assertEqual((treeSvg(tree).match(/<circle/g) ?? []).length, 4, "hand-made tree: leaves circled");
+  assertEqual((treeSvg(parseTree("[60 [ ] [ ]]")!).match(/<circle/g) ?? []).length, 2, "blank leaves for students still drawn");
+  assertEqual(JSON.stringify(columnRows("60 & 2 \\\\ 30 & \\\\ 1 &")), JSON.stringify([["60", "2"], ["30", ""], ["1", ""]]), "column rows, blanks kept");
+  const handHtml = latexToHtml("\\sodocot{60 & 2 \\\\ 30 & \\\\ 1 &} \\sodocay{[60 [6 [2] [3]] [10 [2] [5]]]}");
+  assert(handHtml.includes("ndv-factor-column") && handHtml.includes("ndv-factor-tree") && !handHtml.includes("ndv-figure-missing"), "hand-made diagrams in the preview");
+  const handTex = expandFactorCommands("\\sodocot{60 & 2 \\\\ 1 &}\n\\sodocay{[60 [6 [2] [3]] [10]]}");
+  assert(handTex.startsWith("\\begin{tabular}{r|l}") && handTex.includes("\\node[draw,circle]") && !handTex.includes("sodoca"), ".tex: hand-made diagrams expanded");
+  const handWord = latexToParagraphs("\\sodocot{60 & 2 \\\\ 1 &}\\sodocay{[6 [2] [3]]}");
+  assert(handWord.some((p) => p.table?.rules === "factor") && handWord.some((p) => p.items.some((item) => item.kind === "figure" && item.id === treeId("[6 [2] [3]]"))), "Word: hand-made column table and tree picture");
   assert(expandFactorCommands("\\phantichcot{60}").startsWith("\\begin{tabular}{r|l}"), ".tex column = tabular");
   assert(expandFactorCommands("\\phantichcot{abc}").startsWith("%"), ".tex: bad number becomes a comment");
 

@@ -1,9 +1,12 @@
+import { readGroup } from "./exParser";
+
 /**
  * Shared helpers for the ready-made commands of the question editor ("Mẫu lệnh"):
  *  - \heva{…} / \hoac{…} (systems and alternatives, as Vietnamese teachers write them);
  *  - enumerate labels a), (a), 1), i)… (enumitem short labels);
  *  - tabular → rows of cells;
- *  - \phantichcot{n} / \phantichcay{n}: prime factorisation as a column or a tree.
+ *  - \phantichcot{n} / \phantichcay{n}: prime factorisation as a column or a tree (automatic);
+ *  - \sodocot{…} / \sodocay{[…]}: the same diagrams written by the teacher.
  * Used by the HTML preview, the Word export and the .tex export so all three agree.
  */
 
@@ -173,40 +176,134 @@ export function factorColumnRows(n: number): [number, number | null][] | null {
 
 export const parseFactorArg = (text: string) => Number(text.replace(/[\s.,]/g, ""));
 
-/** The "staircase" tree of the textbook: n splits into its smallest prime (circled) and the rest. */
-export function factorTreeSvg(n: number): string | null {
-  const factors = primeFactors(n);
-  if (!factors) return null;
-  const dx = 46;
+// ---------------------------------------------------------------- trees (sơ đồ cây)
+
+export type TreeNode = { readonly label: string; readonly children: readonly TreeNode[] };
+
+/**
+ * Bracket notation of the forest package: "[60 [6 [2] [3]] [10 [2] [5]]]".
+ * A node is [label child child …]; labels are plain text ($…$ is dropped). Never throws.
+ */
+export function parseTree(text: string): TreeNode | null {
+  const source = text.trim().startsWith("[") ? text.trim() : `[${text.trim()}]`;
+  let i = 0;
+  const node = (): TreeNode | null => {
+    while (i < source.length && /\s/.test(source[i]!)) i += 1;
+    if (source[i] !== "[") return null;
+    i += 1;
+    let label = "";
+    while (i < source.length && source[i] !== "[" && source[i] !== "]") label += source[i++];
+    const children: TreeNode[] = [];
+    for (;;) {
+      while (i < source.length && /\s/.test(source[i]!)) i += 1;
+      if (source[i] === "[") {
+        const child = node();
+        if (!child) break;
+        children.push(child);
+        continue;
+      }
+      if (source[i] === "]") i += 1;
+      break;
+    }
+    return { children, label: label.replace(/\$/g, "").replace(/\\(cdot|times)/g, (_m, op: string) => (op === "cdot" ? "·" : "×")).replace(/[{}\\]/g, "").trim() };
+  };
+  const root = node();
+  return root && (root.label || root.children.length > 0) ? root : null;
+}
+
+type Placed = { readonly node: TreeNode; readonly x: number; readonly y: number; readonly r: number; readonly leaf: boolean; readonly parent: number };
+
+const charWidth = 10.5;
+const leafRadius = (label: string) => Math.max(15, label.length * 5.6 + 7);
+
+/** Leaves side by side, each parent centred over its children (the usual textbook drawing). */
+function layoutTree(root: TreeNode): { readonly nodes: Placed[]; readonly width: number; readonly height: number } {
+  const labels: string[] = [];
+  const collect = (node: TreeNode) => (labels.push(node.label), node.children.forEach(collect));
+  collect(root);
+  const slot = Math.max(46, Math.max(...labels.map((label) => label.length)) * charWidth + 16);
   const dy = 52;
-  const steps = factors.length - 1;
-  const pad = 18; // room for the circles (r = 15) at the edges
-  const height = steps * dy + 44;
+  const nodes: Placed[] = [];
+  let nextLeaf = 0;
+  const place = (node: TreeNode, depth: number, parent: number): number => {
+    const index = nodes.length;
+    const leaf = node.children.length === 0;
+    nodes.push({ leaf, node, parent, r: leaf ? leafRadius(node.label) : 0, x: 0, y: depth * dy });
+    let x: number;
+    if (leaf) x = nextLeaf++ * slot;
+    else {
+      const xs = node.children.map((child) => place(child, depth + 1, index));
+      x = (Math.min(...xs) + Math.max(...xs)) / 2;
+    }
+    nodes[index] = { ...nodes[index]!, x };
+    return x;
+  };
+  place(root, 0, -1);
+  const pad = Math.max(18, ...nodes.map((item) => (item.leaf ? item.r : (item.node.label.length * charWidth) / 2) + 4));
+  const maxX = Math.max(...nodes.map((item) => item.x));
+  const maxY = Math.max(...nodes.map((item) => item.y));
+  return { height: maxY + 44, nodes: nodes.map((item) => ({ ...item, x: item.x + pad, y: item.y + 20 })), width: maxX + 2 * pad };
+}
+
+const escapeXml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** SVG of a tree: leaves (the primes) circled. */
+export function treeSvg(root: TreeNode): string {
+  const { height, nodes, width } = layoutTree(root);
   const font = 'font-family="Times New Roman, serif" font-size="19" text-anchor="middle" dominant-baseline="central"';
-  let value = n;
   let lines = "";
   let labels = "";
-  // The first prime sits one step left of the number, so the drawing starts at dx + pad.
-  const ox = steps === 0 ? pad : dx + pad;
-  const oy = 20;
-  const width = ox + steps * dx + pad;
-  factors.forEach((p, k) => {
-    const x = ox + k * dx;
-    const y = oy + k * dy;
-    if (k === steps) {
-      // The last factor is prime itself: circled.
-      labels += `<circle cx="${x}" cy="${y}" r="15" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="${x}" y="${y}" ${font}>${p}</text>`;
-      return;
+  for (const item of nodes) {
+    if (item.parent >= 0) {
+      const parent = nodes[item.parent]!;
+      const angle = Math.atan2(item.y - parent.y, item.x - parent.x);
+      const startY = parent.y + 11;
+      const startX = parent.x + (Math.cos(angle) * 11) / Math.max(0.3, Math.sin(angle));
+      const end = item.leaf ? item.r + 1 : 13;
+      lines += `<line x1="${startX.toFixed(1)}" y1="${startY}" x2="${(item.x - Math.cos(angle) * end).toFixed(1)}" y2="${(item.y - Math.sin(angle) * end).toFixed(1)}"/>`;
     }
-    labels += `<text x="${x}" y="${y}" ${font}>${value}</text>`;
-    const px = x - dx;
-    const py = y + dy;
-    lines += `<line x1="${x - 6}" y1="${y + 11}" x2="${px + 7}" y2="${py - 15}"/><line x1="${x + 6}" y1="${y + 11}" x2="${x + dx - 7}" y2="${py - 13}"/>`;
-    labels += `<circle cx="${px}" cy="${py}" r="15" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="${px}" y="${py}" ${font}>${p}</text>`;
-    value /= p;
-  });
-  if (steps === 0) labels = `<circle cx="${ox}" cy="${oy}" r="15" fill="none" stroke="currentColor" stroke-width="1.3"/><text x="${ox}" y="${oy}" ${font}>${n}</text>`;
-  return `<svg class="ndv-factor-tree" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" fill="currentColor"><g stroke="currentColor" stroke-width="1.3">${lines}</g>${labels}</svg>`;
+    if (item.leaf) labels += `<circle cx="${item.x}" cy="${item.y}" r="${item.r.toFixed(1)}" fill="none" stroke="currentColor" stroke-width="1.3"/>`;
+    labels += `<text x="${item.x}" y="${item.y}" ${font}>${escapeXml(item.node.label)}</text>`;
+  }
+  const w = Math.ceil(width);
+  return `<svg class="ndv-factor-tree" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${height}" width="${w}" height="${height}" fill="currentColor"><g stroke="currentColor" stroke-width="1.3">${lines}</g>${labels}</svg>`;
+}
+
+/** The same tree in TikZ (base TikZ only): every node, then the lines. */
+export function treeTikz(root: TreeNode): string {
+  const { nodes } = layoutTree(root);
+  const cm = (px: number) => (px / 52).toFixed(2);
+  const body = nodes.map((item, k) => `  \\node${item.leaf ? "[draw,circle]" : ""} (t${k}) at (${cm(item.x)},${cm(-item.y)}) {${item.node.label ? `$${item.node.label.replace(/·/g, "\\cdot ").replace(/×/g, "\\times ")}$` : "\\phantom{0}"}};`);
+  const edges = nodes.flatMap((item, k) => (item.parent >= 0 ? [`  \\draw (t${item.parent}) -- (t${k});`] : []));
+  return ["\\begin{tikzpicture}[every node/.style={inner sep=2pt}]", ...body, ...edges, "\\end{tikzpicture}"].join("\n");
+}
+
+/** Id of the Word picture of a \sodocay tree (same text → same picture). */
+export function treeId(text: string): string {
+  let hash = 0;
+  for (const char of text.replace(/\s+/g, " ").trim()) hash = (hash * 31 + char.charCodeAt(0)) | 0;
+  return `__sodocay_${(hash >>> 0).toString(36)}`;
+}
+
+// ---------------------------------------------------------------- automatic diagrams (\phantichcot, \phantichcay)
+
+/** The textbook tree of n: n splits into its smallest prime (a leaf) and the rest. */
+export function factorTree(n: number): TreeNode | null {
+  const factors = primeFactors(n);
+  if (!factors) return null;
+  const build = (value: number, k: number): TreeNode =>
+    k === factors.length - 1 ? { children: [], label: String(value) } : { children: [{ children: [], label: String(factors[k]) }, build(value / factors[k]!, k + 1)], label: String(value) };
+  return build(n, 0);
+}
+
+export function factorTreeSvg(n: number): string | null {
+  const tree = factorTree(n);
+  return tree ? treeSvg(tree) : null;
+}
+
+export function factorTreeTikz(n: number): string | null {
+  const tree = factorTree(n);
+  return tree ? treeTikz(tree) : null;
 }
 
 /** .tex for \phantichcot{n}: a tabular with the vertical bar of the textbook. */
@@ -216,34 +313,60 @@ export function factorColumnTex(n: number): string | null {
   return `\\begin{tabular}{r|l}\n${rows.map(([value, p]) => `$${value}$ & ${p === null ? "" : `$${p}$`}`).join(" \\\\\n")}\n\\end{tabular}`;
 }
 
-/** .tex for \phantichcay{n}: the same staircase tree in TikZ (only base TikZ). */
-export function factorTreeTikz(n: number): string | null {
-  const factors = primeFactors(n);
-  if (!factors) return null;
-  const steps = factors.length - 1;
-  if (steps === 0) return `\\begin{tikzpicture}\n  \\node[draw,circle,inner sep=2pt] at (0,0) {$${n}$};\n\\end{tikzpicture}`;
-  const nodes: string[] = [];
-  const edges: string[] = [];
-  let value = n;
-  factors.forEach((p, k) => {
-    if (k === steps) {
-      nodes.push(`  \\node[draw,circle] (n${k}) at (${k},${k}) {$${p}$};`);
-      return;
-    }
-    nodes.push(`  \\node (n${k}) at (${k},${k}) {$${value}$};`);
-    nodes.push(`  \\node[draw,circle] (p${k}) at (${k - 1},${k + 1}) {$${p}$};`);
-    edges.push(`  \\draw (n${k}) -- (p${k});`, `  \\draw (n${k}) -- (n${k + 1});`);
-    value /= p;
-  });
-  // Every node first, then the lines (a line can only reach a node that exists).
-  return ["\\begin{tikzpicture}[x=0.9cm,y=-1cm,every node/.style={inner sep=2pt}]", ...nodes, ...edges, "\\end{tikzpicture}"].join("\n");
+// ---------------------------------------------------------------- hand-made column (\sodocot)
+
+/** "60 & 2 \\ 30 & 2 \\ 1 &" → [["60","2"],["30","2"],["1",""]]: what the teacher wrote, cell by cell. */
+export function columnRows(text: string): string[][] {
+  return splitTop(text, "\\\\")
+    .map((row) => row.trim())
+    .filter(Boolean)
+    .map((row) => {
+      const [left = "", right = ""] = splitTop(row, "&").map((cell) => cell.trim());
+      return [left, right];
+    });
 }
 
-/** Replaces \phantichcot{n} / \phantichcay{n} with plain LaTeX for the .tex export. */
+export function columnTex(text: string): string {
+  return `\\begin{tabular}{r|l}\n${columnRows(text).map(([left, right]) => `${left} & ${right}`).join(" \\\\\n")}\n\\end{tabular}`;
+}
+
+// ---------------------------------------------------------------- .tex export
+
+/** Each \name{…} in source (nested braces allowed): start, end and content. */
+export function commandArgs(source: string, name: string): { readonly start: number; readonly end: number; readonly content: string }[] {
+  const found: { start: number; end: number; content: string }[] = [];
+  const pattern = new RegExp(`\\\\${name}(?![A-Za-z])`, "g");
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(source))) {
+    const group = readGroup(source, match.index + match[0].length);
+    if (!group) continue;
+    found.push({ content: group.content, end: group.end, start: match.index });
+    pattern.lastIndex = group.end;
+  }
+  return found;
+}
+
+function replaceCommand(source: string, name: string, make: (content: string) => string): string {
+  let out = "";
+  let last = 0;
+  for (const found of commandArgs(source, name)) {
+    out += source.slice(last, found.start) + make(found.content);
+    last = found.end;
+  }
+  return out + source.slice(last);
+}
+
+/** Replaces the diagram commands with plain LaTeX (tabular / TikZ) for the .tex export. */
 export function expandFactorCommands(source: string): string {
-  return source.replace(/\\phantich(cot|cay)\{([^}]*)\}/g, (match, kind: string, arg: string) => {
+  let out = source.replace(/\\phantich(cot|cay)\{([^}]*)\}/g, (match, kind: string, arg: string) => {
     const n = parseFactorArg(arg);
     const tex = kind === "cot" ? factorColumnTex(n) : factorTreeTikz(n);
     return tex ?? `% ${match}: số không hợp lệ (cần số nguyên từ 2 đến 1 000 000 000)`;
   });
+  out = replaceCommand(out, "sodocot", columnTex);
+  out = replaceCommand(out, "sodocay", (content) => {
+    const tree = parseTree(content);
+    return tree ? treeTikz(tree) : `% \\sodocay: chưa đọc được cây (viết dạng [60 [2] [30 [2] [15 [3] [5]]]])`;
+  });
+  return out;
 }

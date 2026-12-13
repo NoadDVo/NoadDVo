@@ -1,7 +1,7 @@
 import katex from "katex";
 
 import { readGroup, stripComments } from "./exParser";
-import { factorColumnRows, factorTreeSvg, KATEX_MACROS, leadingOption, listLabeler, parseFactorArg, parseTabular } from "./latexExtras";
+import { columnRows, factorColumnRows, factorTreeSvg, KATEX_MACROS, leadingOption, listLabeler, parseFactorArg, parseTabular, parseTree, treeSvg } from "./latexExtras";
 
 /**
  * LaTeX as teachers type it in a question (Vietnamese text, $…$ math, \textbf,
@@ -168,6 +168,14 @@ function render(src: string, figures: FigureResolver): string {
             continue;
           }
         }
+        if (name === "sodocot" || name === "sodocay") {
+          const arg = readGroup(src, j);
+          if (arg) {
+            out += name === "sodocot" ? columnHtml(columnRows(arg.content), figures) : treeHtml(arg.content);
+            i = arg.end;
+            continue;
+          }
+        }
         if (name === "phantichcot" || name === "phantichcay") {
           const arg = readGroup(src, j);
           if (arg) {
@@ -281,14 +289,33 @@ function tabularHtml(table: NonNullable<ReturnType<typeof parseTabular>>, figure
   return `<table class="ndv-tabular"><tbody>${rows}</tbody></table>`;
 }
 
+/** \sodocot{60 & 2 \\ …}: the column diagram as the teacher wrote it (cells may be left empty). */
+function columnHtml(rows: readonly (readonly string[])[], figures: FigureResolver): string {
+  // A cell that is only a number is set like math, the same as the automatic diagram.
+  const cell = (text: string) => (/^\s*\d[\d\s.]*$/.test(text) ? math(text.trim(), false) : render(text, figures));
+  const body = rows.map(([left = "", right = ""]) => `<tr><td class="ndv-fc-n">${cell(left) || "&nbsp;"}</td><td class="ndv-fc-p">${cell(right)}</td></tr>`).join("");
+  return `<table class="ndv-factor-column"><tbody>${body}</tbody></table>`;
+}
+
+/** \sodocay{[60 [6 [2] [3]] [10 [2] [5]]]}: the tree as the teacher wrote it. */
+function treeHtml(text: string): string {
+  const tree = parseTree(text);
+  if (!tree) return '<span class="ndv-figure-missing">[Sơ đồ cây: viết dạng [60 [2] [30 [2] [15 [3] [5]]]]]</span>';
+  return sizedTree(treeSvg(tree));
+}
+
+/** Sized in em (19px text in the drawing) so it grows with the preview / presenter font. */
+function sizedTree(svg: string): string {
+  const height = Number(/height="(\d+)"/.exec(svg)?.[1] ?? 0);
+  return `<span class="ndv-factor">${svg.replace("<svg ", `<svg style="height:${(height / 19).toFixed(2)}em;width:auto" `)}</span>`;
+}
+
 /** \phantichcot{60}: the textbook column (number | smallest prime); \phantichcay{60}: the tree. */
 function factorDiagram(name: string, arg: string): string {
   const n = parseFactorArg(arg);
   if (name === "phantichcay") {
     const svg = factorTreeSvg(n);
-    // Sized in em (19px text in the drawing) so it grows with the preview / presenter font.
-    const height = Number(/height="(\d+)"/.exec(svg ?? "")?.[1] ?? 0);
-    if (svg) return `<span class="ndv-factor">${svg.replace("<svg ", `<svg style="height:${(height / 19).toFixed(2)}em;width:auto" `)}</span>`;
+    if (svg) return sizedTree(svg);
   } else {
     const rows = factorColumnRows(n);
     if (rows) {

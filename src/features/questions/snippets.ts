@@ -70,14 +70,20 @@ export const SNIPPET_GROUPS: readonly SnippetGroup[] = [
   {
     title: "Phân tích ra thừa số nguyên tố",
     items: [
-      { block: true, hint: "Chia dần cho số nguyên tố nhỏ nhất — gõ số vào { }", label: "Sơ đồ cột", source: "\\begin{center}\n\\phantichcot{§}\n\\end{center}" },
-      { block: true, hint: "Tách dần thành số nguyên tố (khoanh tròn) — gõ số vào { }", label: "Sơ đồ cây", source: "\\begin{center}\n\\phantichcay{§}\n\\end{center}" },
       {
         block: true,
-        hint: "Sơ đồ cột và sơ đồ cây cạnh nhau",
-        label: "Cả hai sơ đồ",
-        source: "\\begin{multicols}{2}\n\\begin{center}\n\\phantichcot{§}\n\\end{center}\n\\columnbreak\n\\begin{center}\n\\phantichcay{}\n\\end{center}\n\\end{multicols}",
+        hint: "Tự điền: mỗi dòng “số & ước nguyên tố \\\\”, ô có thể để trống cho học sinh",
+        label: "Sơ đồ cột (tự điền)",
+        source: "\\begin{center}\n\\sodocot{\n\t§60 & 2 \\\\\n\t30 & 2 \\\\\n\t15 & 3 \\\\\n\t5 & 5 \\\\\n\t1 &\n}\n\\end{center}",
       },
+      {
+        block: true,
+        hint: "Tự điền: [số [nhánh] [nhánh]] — nút không có nhánh (số nguyên tố) được khoanh tròn",
+        label: "Sơ đồ cây (tự điền)",
+        source: "\\begin{center}\n\\sodocay{[§60 [6 [2] [3]] [10 [2] [5]]]}\n\\end{center}",
+      },
+      { block: true, hint: "Chỉ gõ số, máy tự chia dần cho số nguyên tố nhỏ nhất", label: "Sơ đồ cột (tự động)", source: "\\begin{center}\n\\phantichcot{§}\n\\end{center}" },
+      { block: true, hint: "Chỉ gõ số, máy tự tách", label: "Sơ đồ cây (tự động)", source: "\\begin{center}\n\\phantichcay{§}\n\\end{center}" },
     ],
   },
 ];

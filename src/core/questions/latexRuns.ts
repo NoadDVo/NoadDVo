@@ -1,5 +1,5 @@
 import { readGroup, stripComments } from "./exParser";
-import { factorColumnRows, leadingOption, listLabeler, parseFactorArg, parseTabular, primeFactors } from "./latexExtras";
+import { columnRows, factorColumnRows, leadingOption, listLabeler, parseFactorArg, parseTabular, parseTree, primeFactors, treeId } from "./latexExtras";
 
 /**
  * LaTeX of a question → paragraphs of text runs, math and figures, for writing
@@ -203,6 +203,19 @@ function read(src: string, style: Style, items: Inline[], flush: (extra?: Partia
             pushText();
             read(body.content, { ...style, ...(WRAP[name] ?? {}) }, items, flush, paragraphs);
             i = body.end;
+            continue;
+          }
+        }
+        if (name === "sodocot" || name === "sodocay") {
+          const arg = readGroup(src, j);
+          if (arg) {
+            pushText();
+            if (name === "sodocot") {
+              flush();
+              paragraphs.push({ items: [], table: { align: ["right", "left"], rows: columnRows(arg.content).map(([left = "", right = ""]) => [cellParagraphs(left, style), cellParagraphs(right, style)]), rules: "factor" } });
+            } else if (parseTree(arg.content)) items.push({ id: treeId(arg.content), kind: "figure" });
+            else items.push({ italic: true, kind: "text", text: "[Sơ đồ cây chưa đọc được]" });
+            i = arg.end;
             continue;
           }
         }

@@ -3,7 +3,7 @@ import katex from "katex";
 import { mml2omml } from "mathml2omml";
 
 import { isExSource, optionLabel, parseQuestion, questionNumbers } from "../../core/questions/exParser";
-import { factorTreeSvg, KATEX_MACROS, parseFactorArg } from "../../core/questions/latexExtras";
+import { commandArgs, factorTreeSvg, KATEX_MACROS, parseFactorArg, parseTree, treeId, treeSvg } from "../../core/questions/latexExtras";
 import { factorTreeId, latexToParagraphs, type Inline, type Paragraph } from "../../core/questions/latexRuns";
 import { arrangeQuestions, type TexExportOptions } from "./questionExport";
 import { answerKey, optionColumns } from "./questionHtml";
@@ -344,6 +344,15 @@ export async function deckToDocx(deck: QuestionDeck, options: DocxOptions, raste
     const svg = factorTreeSvg(n);
     const image = svg ? await rasterize(svg) : null;
     if (svg && image) images.set(factorTreeId(n), { ...image, widthPx: Number(/width="(\d+)"/.exec(svg)?.[1] ?? 200) * 0.9 });
+  }
+  // Hand-made trees (\sodocay{[…]}).
+  for (const found of sources.flatMap((source) => commandArgs(source, "sodocay"))) {
+    const tree = parseTree(found.content);
+    const id = treeId(found.content);
+    if (!tree || images.has(id)) continue;
+    const svg = treeSvg(tree);
+    const image = await rasterize(svg);
+    if (image) images.set(id, { ...image, widthPx: Number(/width="(\d+)"/.exec(svg)?.[1] ?? 200) * 0.9 });
   }
 
   const builder = new DocBuilder(images);
