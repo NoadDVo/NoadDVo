@@ -27,7 +27,7 @@ import "./questions.css";
 
 import { useIsBrutalTheme } from "../../app/store/uiStore";
 import { notify } from "../../core/dialogs/dialogService";
-import { parseQuestion, placeFigure, splitExBlocks, type FigurePlacement } from "../../core/questions/exParser";
+import { parseQuestion, questionNumbers, placeFigure, splitExBlocks, type FigurePlacement } from "../../core/questions/exParser";
 import { latexToHtml } from "../../core/questions/latexHtml";
 import { Button } from "../../ui/primitives";
 import { QuestionPresenter } from "./QuestionPresenter";
@@ -70,6 +70,9 @@ function ComposerScreen() {
   const store = useQuestionStore.getState();
   const current = questions.find((question) => question.id === currentId) ?? questions[0]!;
   const empty = isEmptyDeck(questions);
+  // Only \begin{ex}…\end{ex} blocks are questions ("Câu k"); other text is shown without a number.
+  const numbers = useMemo(() => questionNumbers(questions.map((question) => question.source)), [questions]);
+  const questionCount = numbers.filter((value) => value !== null).length;
   /** Presenting or exporting an empty exam only explains why nothing happens. */
   const guardEmpty = (action: string): boolean => {
     if (!empty) return false;
@@ -119,9 +122,9 @@ function ComposerScreen() {
   const value = editMode === "all" ? docText : current.source;
   const setValue = (text: string) => (editMode === "all" ? onDocChange(text) : store.update(current.id, text));
 
-  const html = useMemo(() => (editMode === "one" ? questionToHtml(current.source, index + 1, figures, reveal, { figureTools: true }) : ""), [editMode, current.source, index, figures, reveal]);
+  const html = useMemo(() => (editMode === "one" ? questionToHtml(current.source, numbers[index] ?? null, figures, reveal, { figureTools: true }) : ""), [editMode, current.source, index, numbers, figures, reveal]);
   const allHtml = useMemo(
-    () => (editMode === "all" ? questions.map((question, position) => questionToHtml(question.source, position + 1, figures, reveal, { figureTools: true })) : []),
+    () => (editMode === "all" ? questions.map((question, position) => questionToHtml(question.source, numbers[position] ?? null, figures, reveal, { figureTools: true })) : []),
     [editMode, questions, figures, reveal],
   );
   const previewBox = useRef<HTMLDivElement>(null);
@@ -348,8 +351,14 @@ function ComposerScreen() {
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex shrink-0 items-center gap-2 px-3 pt-2 text-[12px] text-arctic-muted sm:px-6">
             <span className="whitespace-nowrap">
-              {empty ? "Đề đang trống" : editMode === "all" ? `Cả đề · ${questions.length} câu · đang ở câu ${index + 1}` : `Câu ${index + 1}/${questions.length}`}
-              {empty ? null : <span className="hidden sm:inline"> · {kindName(current.source)}</span>}
+              {empty
+                ? "Đề đang trống"
+                : editMode === "all"
+                  ? `Cả đề · ${questionCount} câu${numbers[index] ? ` · đang ở câu ${numbers[index]}` : ""}`
+                  : numbers[index]
+                    ? `Câu ${numbers[index]}/${questionCount}`
+                    : "Đoạn văn (chưa là câu hỏi)"}
+              {empty || !numbers[index] ? null : <span className="hidden sm:inline"> · {kindName(current.source)}</span>}
             </span>
             <div className="ml-auto flex items-center gap-1.5">
               <span className="hidden sm:inline">Cỡ chữ</span>
@@ -370,7 +379,14 @@ function ComposerScreen() {
                 <p className="mt-1">Gõ câu hỏi vào khung LaTeX bên dưới, dán cả đề vào chế độ “Cả đề”, hoặc bấm “+ Trắc nghiệm”… ở cột Danh sách câu.</p>
               </div>
             ) : editMode === "one" ? (
-              <div className="ndv-q mx-auto max-w-[1400px]" dangerouslySetInnerHTML={{ __html: html }} onClick={(event) => onPreviewFigureClick(event, current.id)} style={{ fontSize }} />
+              <div className="mx-auto max-w-[1400px]">
+                <div className="ndv-q" dangerouslySetInnerHTML={{ __html: html }} onClick={(event) => onPreviewFigureClick(event, current.id)} style={{ fontSize }} />
+                {numbers[index] ? null : (
+                  <p className="mt-4 text-[13px] text-arctic-muted">
+                    Chưa đánh số “Câu …” vì nội dung chưa nằm trong <code>\begin{"{ex}"} … \end{"{ex}"}</code>. Bấm “+ Trắc nghiệm”… ở cột Danh sách câu để có sẵn khung câu hỏi.
+                  </p>
+                )}
+              </div>
             ) : (
               <div className="mx-auto flex max-w-[1400px] flex-col gap-[0.8em]" ref={previewBox} style={{ fontSize }}>
                 {allHtml.map((questionHtml, position) => (
@@ -510,7 +526,13 @@ function ComposerScreen() {
                     }}
                     type="button"
                   >
-                    <span className="font-bold">Câu {position + 1}</span> <span className="opacity-70">· {kindName(question.source)}</span>
+                    {numbers[position] ? (
+                      <>
+                        <span className="font-bold">Câu {numbers[position]}</span> <span className="opacity-70">· {kindName(question.source)}</span>
+                      </>
+                    ) : (
+                      <span className="font-bold opacity-70">Đoạn văn</span>
+                    )}
                     {keyText(question.source) ? <span className="ndv-q opacity-70" dangerouslySetInnerHTML={{ __html: ` · ${latexToHtml(keyText(question.source))}` }} /> : null}
                     <span className="block truncate opacity-70">{preview(question.source)}</span>
                   </button>

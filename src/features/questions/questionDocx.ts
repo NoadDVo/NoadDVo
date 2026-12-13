@@ -2,7 +2,7 @@ import JSZip from "jszip";
 import katex from "katex";
 import { mml2omml } from "mathml2omml";
 
-import { optionLabel, parseQuestion } from "../../core/questions/exParser";
+import { isExSource, optionLabel, parseQuestion, questionNumbers } from "../../core/questions/exParser";
 import { latexToParagraphs, type Inline, type Paragraph } from "../../core/questions/latexRuns";
 import { arrangeQuestions, type TexExportOptions } from "./questionExport";
 import { answerKey, optionColumns } from "./questionHtml";
@@ -211,10 +211,10 @@ class DocBuilder {
     return list.map((paragraph) => this.inline(paragraph.items, 200)).join("<w:r><w:br/></w:r>");
   }
 
-  question(source: string, number: number, reveal: DocxOptions["reveal"], width: number): string {
+  question(source: string, number: number | null, reveal: DocxOptions["reveal"], width: number): string {
     const question = parseQuestion(source);
     const showAnswer = reveal !== "none";
-    const lead = run(`Câu ${number}. `, { bold: true, color: "1F3A93" });
+    const lead = number === null ? "" : run(`Câu ${number}. `, { bold: true, color: "1F3A93" });
     const parts: string[] = [];
     const figureWidth = question.sideFigure ? 200 : 330;
     const inner = question.sideFigure ? Math.round(width * 0.62) - 120 : width;
@@ -289,8 +289,9 @@ export async function deckToDocx(deck: QuestionDeck, options: DocxOptions, raste
 
   const builder = new DocBuilder(images);
   const title = options.code ? builder.paragraph(run(`MÃ ĐỀ ${options.code}`, { bold: true }), { align: "center", after: 160 }) : "";
-  const body = sources.map((source, index) => builder.question(source, index + 1, options.reveal, TEXT_WIDTH)).join(builder.paragraph("", { after: 80 }));
-  const key = options.reveal === "none" ? builder.answerKey(sources) : "";
+  const numbers = questionNumbers(sources);
+  const body = sources.map((source, index) => builder.question(source, numbers[index] ?? null, options.reveal, TEXT_WIDTH)).join(builder.paragraph("", { after: 80 }));
+  const key = options.reveal === "none" ? builder.answerKey(sources.filter(isExSource)) : "";
 
   const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>${title}${body}${key}<w:p/><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;

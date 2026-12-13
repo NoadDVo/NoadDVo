@@ -36,7 +36,7 @@ export function figureHtml(figure: QuestionFigure, tools = false): string {
 
 export function questionToHtml(
   source: string,
-  number: number,
+  number: number | null,
   figures: Readonly<Record<string, QuestionFigure>>,
   reveal: RevealLevel,
   options: { readonly figureTools?: boolean } = {},
@@ -48,7 +48,8 @@ export function questionToHtml(
   };
   const tex = (text: string) => latexToHtml(text, resolve);
   const showAnswer = reveal !== "none";
-  let html = `<div class="ndv-q-body"><b class="ndv-q-number">Câu ${number}.</b> ${tex(question.body)}</div>`;
+  const label = number === null ? "" : `<b class="ndv-q-number">Câu ${number}.</b> `;
+  let html = `<div class="ndv-q-body">${label}${tex(question.body)}</div>`;
 
   if (question.kind === "choice" && question.options.length > 0) {
     html += `<div class="ndv-q-options" style="--cols:${optionColumns(question)}">`;

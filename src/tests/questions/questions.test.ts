@@ -1,5 +1,5 @@
 import { assert, assertEqual } from "../assert";
-import { exLayoutForTex, parseQuestion, placeFigure, reorderOptions, splitExBlocks } from "../../core/questions/exParser";
+import { exLayoutForTex, parseQuestion, questionNumbers, placeFigure, reorderOptions, splitExBlocks } from "../../core/questions/exParser";
 import { latexToHtml } from "../../core/questions/latexHtml";
 import { answerKey, optionColumns, questionToHtml } from "../../features/questions/questionHtml";
 import { arrangeQuestions, deckToTex, scaleTikz } from "../../features/questions/questionExport";
@@ -163,6 +163,14 @@ export function runQuestionTests(): void {
   useQuestionStore.getState().removeFigure("H1");
   const after = useQuestionStore.getState();
   assert(!after.figures.H1 && !after.questions[0]!.source.includes("hinhve") && !after.questions[0]!.source.includes("center"), "figure and its references removed");
+
+  // Only \begin{ex} blocks are numbered; plain text in between keeps no "Câu k".
+  assertEqual(JSON.stringify(questionNumbers(["ty", CHOICE, "% \\begin{ex} trong ghi chú", CHOICE])), JSON.stringify([null, 1, null, 2]), "numbers count questions only");
+  assert(!questionToHtml("ty", null, {}, "none").includes("Câu"), "plain text: no Câu label");
+  assert(questionToHtml(CHOICE, 2, {}, "none").includes("Câu 2."), "question keeps its label");
+  const mixedTex = deckToTex({ figures: {}, questions: [{ id: "t", source: "Phần I. Trắc nghiệm" }, { id: "q", source: CHOICE }] });
+  assert(mixedTex.includes("Phần I. Trắc nghiệm") && mixedTex.includes("% Câu 1\n") && !mixedTex.includes("% Câu 2"), ".tex numbers only the question");
+  assert(mixedTex.includes("Câu 1: ") && !mixedTex.includes("Câu 2: "), ".tex answer key skips plain text");
 
   // Deleting every question leaves an empty exam; adding then starts again from question 1.
   useQuestionStore.getState().loadDeck({ figures: {}, questions: [{ id: "e1", source: CHOICE }, { id: "e2", source: CHOICE }] });

@@ -26,6 +26,17 @@ export type ParsedQuestion = {
 };
 
 /** Removes % comments (not \%), keeping line breaks. */
+/** Only text inside \begin{ex}…\end{ex} is a question; anything else is plain text (no "Câu k."). */
+export function isExSource(source: string): boolean {
+  return /\\begin\{ex\}/.test(stripComments(source));
+}
+
+/** "Câu k" numbers for a list of blocks: questions are counted, plain-text blocks get null. */
+export function questionNumbers(sources: readonly string[]): (number | null)[] {
+  let n = 0;
+  return sources.map((source) => (isExSource(source) ? (n += 1) : null));
+}
+
 export function stripComments(source: string): string {
   return source.replace(/(^|[^\\])%.*$/gm, "$1");
 }

@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { parseQuestion } from "../../core/questions/exParser";
+import { parseQuestion, questionNumbers } from "../../core/questions/exParser";
 import { questionToHtml, type RevealLevel } from "./questionHtml";
 import {
   AnnotationControls,
@@ -56,9 +56,13 @@ export function QuestionPresenter() {
     () => Boolean(parseQuestion(question.source).solution),
     [question.source],
   );
+  // Only \begin{ex} blocks are numbered "Câu k"; plain text is shown without a number.
+  const numbers = useMemo(() => questionNumbers(questions.map((item) => item.source)), [questions]);
+  const total = numbers.filter((value) => value !== null).length;
+  const number = numbers[index] ?? null;
   const html = useMemo(
-    () => questionToHtml(question.source, index + 1, figures, reveal),
-    [question.source, index, figures, reveal],
+    () => questionToHtml(question.source, number, figures, reveal),
+    [question.source, number, figures, reveal],
   );
 
   const go = (delta: number) => {
@@ -177,7 +181,7 @@ export function QuestionPresenter() {
       {/* Toolbar lives in its own row at the top so it never covers an enlarged question. */}
       <div className="relative z-10 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 px-4 pt-3">
         <span className="min-w-[90px] text-[15px] opacity-60">
-          Câu {index + 1}/{questions.length}
+          {number ? `Câu ${number}/${total}` : ""}
         </span>
         <div
           className={clsx(

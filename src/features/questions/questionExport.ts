@@ -2,7 +2,7 @@ import { useGeometryStore } from "../../app/store/geometryStore";
 import { useUiStore } from "../../app/store/uiStore";
 import { buildPrintableSvg } from "../../core/export/PrintExport";
 import { requiredTikzLibraries } from "../../core/export/ExportTex";
-import { exLayoutForTex, parseQuestion, reorderOptions } from "../../core/questions/exParser";
+import { exLayoutForTex, isExSource, parseQuestion, questionNumbers, reorderOptions } from "../../core/questions/exParser";
 import { generateTikz } from "../../core/tikz";
 import { answerKey, questionToHtml } from "./questionHtml";
 import type { QuestionDeck, QuestionFigure } from "./questionStore";
@@ -69,12 +69,26 @@ export function arrangeQuestions(deck: QuestionDeck, options: TexExportOptions =
   });
 }
 
+/** The blocks with their TikZ; "% Câu k" before each question (plain-text blocks are not numbered). */
+function texBlocks(sources: readonly string[], figures: QuestionDeck["figures"]): string {
+  const numbers = questionNumbers(sources);
+  return sources
+    .map((source, index) => {
+      const block = withTikz(exLayoutForTex(source.trim()), figures);
+      return numbers[index] === null ? block : `% Câu ${numbers[index]}\n${block}`;
+    })
+    .join("\n\n");
+}
+
 /** A complete .tex file using the ex_test package, with an answer key at the end. */
 export function deckToTex(deck: QuestionDeck, options: TexExportOptions = {}): string {
   const sources = arrangeQuestions(deck, options);
-  const body = sources.map((source, index) => `% Câu ${index + 1}\n${withTikz(exLayoutForTex(source.trim()), deck.figures)}`).join("\n\n");
+  const body = texBlocks(sources, deck.figures);
   const libraries = requiredTikzLibraries(body);
-  const key = sources.map((source, index) => `Câu ${index + 1}: ${answerKey(source)}`).join(" \\quad ");
+  const key = sources
+    .filter(isExSource)
+    .map((source, index) => `Câu ${index + 1}: ${answerKey(source)}`)
+    .join(" \\quad ");
 
   return [
     "\\documentclass[12pt,a4paper]{article}",
@@ -100,7 +114,10 @@ export function deckToTex(deck: QuestionDeck, options: TexExportOptions = {}): s
 
 /** Only the \begin{ex}…\end{ex} blocks, to paste into the teacher's own file. */
 export function deckToExBlocks(deck: QuestionDeck): string {
-  return deck.questions.map((question, index) => `% Câu ${index + 1}\n${withTikz(exLayoutForTex(question.source.trim()), deck.figures)}`).join("\n\n");
+  return texBlocks(
+    deck.questions.map((question) => question.source),
+    deck.figures,
+  );
 }
 
 export function downloadText(content: string, filename: string): void {
@@ -116,10 +133,14 @@ export function downloadText(content: string, filename: string): void {
 export function printDeck(deck: QuestionDeck, reveal: "none" | "answer" | "solution", options: TexExportOptions = {}): boolean {
   const sources = arrangeQuestions(deck, options);
   const styles = [...document.querySelectorAll('style, link[rel="stylesheet"]')].map((node) => node.outerHTML).join("\n");
-  const questions = sources.map((source, index) => `<section class="ndv-q ndv-print-q">${questionToHtml(source, index + 1, deck.figures, reveal)}</section>`).join("");
+  const numbers = questionNumbers(sources);
+  const questions = sources.map((source, index) => `<section class="ndv-q ndv-print-q">${questionToHtml(source, numbers[index] ?? null, deck.figures, reveal)}</section>`).join("");
   const key =
     reveal === "none"
-      ? `<section class="ndv-print-key"><h2>Đáp án</h2><p>${sources.map((source, index) => `<b>${index + 1}.</b> ${answerKey(source)}`).join(" &nbsp; ")}</p></section>`
+      ? `<section class="ndv-print-key"><h2>Đáp án</h2><p>${sources
+          .filter(isExSource)
+          .map((source, index) => `<b>${index + 1}.</b> ${answerKey(source)}`)
+          .join(" &nbsp; ")}</p></section>`
       : "";
   const win = window.open("", "_blank");
   if (!win) return false;
