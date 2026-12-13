@@ -16,6 +16,11 @@ export type QuestionFigure = {
   readonly scale?: number;
 };
 
+/** True when the exam has no question with any text (e.g. after deleting every question). */
+export function isEmptyDeck(questions: readonly { readonly source: string }[]): boolean {
+  return questions.every((question) => !question.source.trim());
+}
+
 export const FIGURE_SCALE_MIN = 0.4;
 export const FIGURE_SCALE_MAX = 2.5;
 
@@ -108,6 +113,8 @@ export const useQuestionStore = create<QuestionState>((set, get) => ({
   add: (source = NEW_CHOICE_QUESTION, afterId = get().currentId) => {
     const item = { id: newId(), source };
     set((state) => {
+      // Adding to an empty exam replaces its blank slot.
+      if (isEmptyDeck(state.questions)) return { currentId: item.id, questions: [item] };
       const index = afterId ? state.questions.findIndex((question) => question.id === afterId) : -1;
       const questions = [...state.questions];
       questions.splice(index >= 0 ? index + 1 : questions.length, 0, item);
@@ -128,7 +135,7 @@ export const useQuestionStore = create<QuestionState>((set, get) => ({
     const items = blocks.map((source) => ({ id: newId(), source }));
     set((state) => {
       // Replace the untouched starter question instead of keeping it.
-      const keep = state.questions.filter((question) => question.source !== NEW_CHOICE_QUESTION);
+      const keep = state.questions.filter((question) => question.source !== NEW_CHOICE_QUESTION && question.source.trim() !== "");
       return { currentId: items[0]!.id, questions: [...keep, ...items] };
     });
   },
@@ -136,7 +143,7 @@ export const useQuestionStore = create<QuestionState>((set, get) => ({
     set({
       currentId: deck.questions[0]?.id ?? null,
       figures: deck.figures ?? {},
-      questions: deck.questions.length > 0 ? deck.questions : [{ id: newId(), source: NEW_CHOICE_QUESTION }],
+      questions: deck.questions.length > 0 ? deck.questions : [{ id: newId(), source: "" }],
     }),
   move: (id, delta) =>
     set((state) => {
@@ -181,7 +188,8 @@ export const useQuestionStore = create<QuestionState>((set, get) => ({
     set((state) => {
       const index = state.questions.findIndex((question) => question.id === id);
       const questions = state.questions.filter((question) => question.id !== id);
-      const next = questions.length > 0 ? questions : [{ id: newId(), source: NEW_CHOICE_QUESTION }];
+      // Deleting the last question leaves an empty exam (one blank slot), not the sample question.
+      const next = questions.length > 0 ? questions : [{ id: newId(), source: "" }];
       return { currentId: next[Math.min(Math.max(index, 0), next.length - 1)]!.id, questions: next };
     }),
   saveFigure: (figure, id) => {

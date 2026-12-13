@@ -4,7 +4,7 @@ import { latexToHtml } from "../../core/questions/latexHtml";
 import { answerKey, optionColumns, questionToHtml } from "../../features/questions/questionHtml";
 import { arrangeQuestions, deckToTex, scaleTikz } from "../../features/questions/questionExport";
 import { blockIndexAt, deckToDocument, insideMath, numberBlocks } from "../../core/questions/deckText";
-import { useQuestionStore } from "../../features/questions/questionStore";
+import { isEmptyDeck, useQuestionStore } from "../../features/questions/questionStore";
 import { deckToDocx, texToOmml } from "../../features/questions/questionDocx";
 import { latexToParagraphs } from "../../core/questions/latexRuns";
 import JSZip from "jszip";
@@ -163,6 +163,20 @@ export function runQuestionTests(): void {
   useQuestionStore.getState().removeFigure("H1");
   const after = useQuestionStore.getState();
   assert(!after.figures.H1 && !after.questions[0]!.source.includes("hinhve") && !after.questions[0]!.source.includes("center"), "figure and its references removed");
+
+  // Deleting every question leaves an empty exam; adding then starts again from question 1.
+  useQuestionStore.getState().loadDeck({ figures: {}, questions: [{ id: "e1", source: CHOICE }, { id: "e2", source: CHOICE }] });
+  useQuestionStore.getState().remove("e1");
+  useQuestionStore.getState().remove("e2");
+  const emptied = useQuestionStore.getState();
+  assert(emptied.questions.length === 1 && emptied.questions[0]!.source === "" && isEmptyDeck(emptied.questions), "no sample question after deleting all");
+  const added = useQuestionStore.getState().add(CHOICE);
+  assert(useQuestionStore.getState().questions.length === 1 && useQuestionStore.getState().questions[0]!.id === added, "first added question replaces the blank slot");
+  useQuestionStore.getState().loadDeck({ figures: {}, questions: [] });
+  assert(isEmptyDeck(useQuestionStore.getState().questions), "loading an empty deck stays empty");
+  useQuestionStore.getState().importText([CHOICE]);
+  assertEqual(useQuestionStore.getState().questions.length, 1, "pasting into an empty exam drops the blank slot");
+  assert(!isEmptyDeck([{ source: "" }, { source: CHOICE }]), "a deck with text is not empty");
 
   // Figure size: − / + in the preview, kept when the figure is updated, clamped, used by .tex.
   const fig = { objects: {}, svg: '<svg class="ndv-figure-svg" viewBox="0 0 10 10"></svg>', tikz: "\\begin{tikzpicture}[line join=round]\n\\draw (0,0)--(1,1);\n\\end{tikzpicture}" };

@@ -35,7 +35,7 @@ import { attachCanvasFigure, openFigureOnCanvas, startDrawing } from "./figureAc
 import { deckToExBlocks, deckToTex, downloadText, figureFromCanvas, printDeck } from "./questionExport";
 import { deckToDocx, rasterizeInBrowser } from "./questionDocx";
 import { answerKey, questionToHtml } from "./questionHtml";
-import { currentDeck, NEW_CHOICE_QUESTION, useQuestionStore } from "./questionStore";
+import { currentDeck, isEmptyDeck, NEW_CHOICE_QUESTION, useQuestionStore } from "./questionStore";
 import { MathKeyboardPanel } from "./MathKeyboardPanel";
 import { CompletionPopup, caretPosition } from "./CompletionPopup";
 import { applyCompletion, applyTypingKey, completionPrefix, matchCompletions, wrapSelection, type Completion, type EditState } from "./latexTyping";
@@ -69,6 +69,13 @@ function ComposerScreen() {
   const editorHeight = useQuestionStore((state) => state.editorHeight);
   const store = useQuestionStore.getState();
   const current = questions.find((question) => question.id === currentId) ?? questions[0]!;
+  const empty = isEmptyDeck(questions);
+  /** Presenting or exporting an empty exam only explains why nothing happens. */
+  const guardEmpty = (action: string): boolean => {
+    if (!empty) return false;
+    notify(`Đề đang trống — chưa có câu nào để ${action}.`, "info");
+    return true;
+  };
   const index = questions.findIndex((question) => question.id === current.id);
   const editor = useRef<HTMLTextAreaElement>(null);
   const listOpen = useQuestionStore((state) => state.listOpen);
@@ -171,7 +178,8 @@ function ComposerScreen() {
       if (event.key === "Escape") store.setOpen(false);
       if (event.key === "F5" || (event.key === "Enter" && event.ctrlKey && event.shiftKey)) {
         event.preventDefault();
-        store.setPresenting(true);
+        if (isEmptyDeck(useQuestionStore.getState().questions)) notify("Đề đang trống — chưa có câu nào để trình chiếu.", "info");
+        else store.setPresenting(true);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -322,10 +330,14 @@ function ComposerScreen() {
           <Button aria-label="Dán đề" icon={<ClipboardPaste size={15} />} onClick={() => setPasteOpen(true)} size="xs" title="Dán cả đề có sẵn (nhiều \\begin{ex}…\\end{ex})" variant="panel-toggle">
             <span className="hidden md:inline">Dán đề</span>
           </Button>
-          <Button aria-label="Xuất đề" icon={<Download size={15} />} onClick={() => setExportOpen(true)} size="xs" title="Xuất .tex, in hoặc lưu PDF, trộn mã đề" variant="panel-toggle">
+          <Button aria-label="Xuất đề" icon={<Download size={15} />} onClick={() => {
+              if (!guardEmpty("xuất")) setExportOpen(true);
+            }} size="xs" title="Xuất .tex, in hoặc lưu PDF, trộn mã đề" variant="panel-toggle">
             <span className="hidden md:inline">Xuất đề</span>
           </Button>
-          <Button aria-label="Trình chiếu câu hỏi" icon={<Play size={15} />} onClick={() => store.setPresenting(true)} size="xs" title="Trình chiếu toàn màn hình (F5)" variant="primary">
+          <Button aria-label="Trình chiếu câu hỏi" icon={<Play size={15} />} onClick={() => {
+              if (!guardEmpty("trình chiếu")) store.setPresenting(true);
+            }} size="xs" title="Trình chiếu toàn màn hình (F5)" variant="primary">
             <span className="hidden sm:inline">Trình chiếu</span>
           </Button>
         </div>
@@ -336,8 +348,8 @@ function ComposerScreen() {
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex shrink-0 items-center gap-2 px-3 pt-2 text-[12px] text-arctic-muted sm:px-6">
             <span className="whitespace-nowrap">
-              {editMode === "all" ? `Cả đề · ${questions.length} câu · đang ở câu ${index + 1}` : `Câu ${index + 1}/${questions.length}`}
-              <span className="hidden sm:inline"> · {kindName(current.source)}</span>
+              {empty ? "Đề đang trống" : editMode === "all" ? `Cả đề · ${questions.length} câu · đang ở câu ${index + 1}` : `Câu ${index + 1}/${questions.length}`}
+              {empty ? null : <span className="hidden sm:inline"> · {kindName(current.source)}</span>}
             </span>
             <div className="ml-auto flex items-center gap-1.5">
               <span className="hidden sm:inline">Cỡ chữ</span>
@@ -352,7 +364,12 @@ function ComposerScreen() {
             </div>
           </div>
           <div className="min-h-0 flex-1 overflow-auto px-3 py-3 sm:px-8 sm:py-5">
-            {editMode === "one" ? (
+            {empty || (editMode === "one" && !current.source.trim()) ? (
+              <div className="mx-auto mt-[8vh] max-w-[520px] text-center text-[14px] leading-relaxed text-arctic-muted">
+                <p className="text-[16px] font-bold text-arctic-text">{empty ? "Đề đang trống" : `Câu ${index + 1} đang trống`}</p>
+                <p className="mt-1">Gõ câu hỏi vào khung LaTeX bên dưới, dán cả đề vào chế độ “Cả đề”, hoặc bấm “+ Trắc nghiệm”… ở cột Danh sách câu.</p>
+              </div>
+            ) : editMode === "one" ? (
               <div className="ndv-q mx-auto max-w-[1400px]" dangerouslySetInnerHTML={{ __html: html }} onClick={(event) => onPreviewFigureClick(event, current.id)} style={{ fontSize }} />
             ) : (
               <div className="mx-auto flex max-w-[1400px] flex-col gap-[0.8em]" ref={previewBox} style={{ fontSize }}>
@@ -475,7 +492,8 @@ function ComposerScreen() {
               </button>
             </div>
             <ol className="min-h-0 flex-1 overflow-y-auto px-2">
-              {questions.map((question, position) => (
+              {empty ? <li className="px-2 py-3 text-[12px] text-arctic-muted">Chưa có câu nào.</li> : null}
+              {(empty ? [] : questions).map((question, position) => (
                 <li key={question.id}>
                   <button
                     className={clsx(
@@ -592,10 +610,8 @@ function FigureShelf() {
             onClick={() => {
               const state = useQuestionStore.getState();
               const used = state.questions.map((question, position) => (question.source.includes(`\\hinhve{${figure.id}}`) ? position + 1 : 0)).filter(Boolean);
-              const message = used.length > 0 ? `Hình ${figure.id} đang dùng ở câu ${used.join(", ")}. Xóa hình và bỏ nó khỏi các câu đó?` : `Xóa hình ${figure.id}?`;
-              if (!window.confirm(message)) return;
               state.removeFigure(figure.id);
-              notify(`Đã xóa hình ${figure.id}.`, "success");
+              notify(used.length > 0 ? `Đã xóa hình ${figure.id} (và bỏ khỏi câu ${used.join(", ")}).` : `Đã xóa hình ${figure.id}.`, "success");
             }}
             title="Xóa hình này"
             type="button"
