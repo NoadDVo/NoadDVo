@@ -1,6 +1,8 @@
 import { clsx } from "clsx";
 import katex from "katex";
 
+import { KATEX_MACROS } from "../../core/questions/latexExtras";
+
 import { useIsBrutalTheme } from "../../app/store/uiStore";
 import type { Completion } from "./latexTyping";
 
@@ -8,7 +10,7 @@ const previews = new Map<string, string>();
 const preview = (tex: string) => {
   let html = previews.get(tex);
   if (!html) {
-    html = katex.renderToString(tex, { output: "html", strict: "ignore", throwOnError: false });
+    html = katex.renderToString(tex, { macros: { ...KATEX_MACROS }, output: "html", strict: "ignore", throwOnError: false });
     previews.set(tex, html);
   }
   return html;

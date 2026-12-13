@@ -18,7 +18,7 @@ import {
   X,
   FileText,
 } from "lucide-react";
-import { ListOrdered } from "lucide-react";
+import { ListOrdered, ListPlus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 
@@ -35,6 +35,7 @@ import { attachCanvasFigure, openFigureOnCanvas, startDrawing } from "./figureAc
 import { deckToExBlocks, deckToTex, downloadText, figureFromCanvas, printDeck } from "./questionExport";
 import { deckToDocx, rasterizeInBrowser } from "./questionDocx";
 import { answerKey, questionToHtml } from "./questionHtml";
+import { SNIPPET_GROUPS, type Snippet } from "./snippets";
 import { currentDeck, isEmptyDeck, NEW_CHOICE_QUESTION, useQuestionStore } from "./questionStore";
 import { MathKeyboardPanel } from "./MathKeyboardPanel";
 import { CompletionPopup, caretPosition } from "./CompletionPopup";
@@ -84,6 +85,7 @@ function ComposerScreen() {
   const listOpen = useQuestionStore((state) => state.listOpen);
   const setListOpen = store.setListOpen;
   const [figureMenu, setFigureMenu] = useState(false);
+  const [snippetMenu, setSnippetMenu] = useState(false);
   const [pasteOpen, setPasteOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [editorOpen, setEditorOpen] = useState(true);
@@ -205,6 +207,15 @@ function ComposerScreen() {
       const cursor = start + before!.length + selected.length;
       area.setSelectionRange(selected ? start + before!.length : cursor, cursor);
     });
+  };
+
+  /** A ready-made block: starts on its own line, then goes in like any snippet. */
+  const insertSnippet = (snippet: Snippet) => {
+    setSnippetMenu(false);
+    const area = editor.current;
+    const start = area?.selectionStart ?? value.length;
+    const lineStart = start === 0 || value[start - 1] === "\n";
+    insert(snippet.block && !lineStart ? `\n${snippet.source}` : snippet.source);
   };
 
   /** Puts an edit into the editor and moves the cursor. */
@@ -434,10 +445,31 @@ function ComposerScreen() {
                 ))}
               </span>
               <span className="relative shrink-0">
-                <button aria-expanded={figureMenu} className={clsx(chip, "inline-flex items-center gap-1 !bg-arctic-primary/70")} onClick={() => setFigureMenu(!figureMenu)} title="Đưa hình vẽ vào câu hỏi" type="button">
+                <button
+                  aria-expanded={figureMenu}
+                  className={clsx(chip, "inline-flex items-center gap-1 !bg-arctic-primary/70")}
+                  onClick={() => {
+                    setSnippetMenu(false);
+                    setFigureMenu(!figureMenu);
+                  }}
+                  title="Đưa hình vẽ vào câu hỏi"
+                  type="button"
+                >
                   <ImageIcon size={13} /> Chèn hình ▾
                 </button>
               </span>
+              <button
+                aria-expanded={snippetMenu}
+                className={clsx(chip, "inline-flex shrink-0 items-center gap-1", snippetMenu && (isBrutal ? "!bg-arctic-primary" : "!bg-arctic-strong !text-arctic-strong-text"))}
+                onClick={() => {
+                  setFigureMenu(false);
+                  setSnippetMenu(!snippetMenu);
+                }}
+                title="Chèn sẵn: ý a) b), biến đổi thẳng dấu =, hệ, bảng, sơ đồ phân tích thừa số"
+                type="button"
+              >
+                <ListPlus size={13} /> Mẫu lệnh {snippetMenu ? "▴" : "▾"}
+              </button>
               <button
                 aria-expanded={keysOpen}
                 className={clsx(chip, "inline-flex items-center gap-1", keysOpen && (isBrutal ? "!bg-arctic-primary" : "!bg-arctic-strong !text-arctic-strong-text"))}
@@ -451,6 +483,22 @@ function ComposerScreen() {
                 ∑ Bàn phím toán {keysOpen ? "▴" : "▾"}
               </button>
             </div>
+            {snippetMenu ? (
+              <div className={clsx("mx-2 mb-1.5 max-h-[45vh] overflow-y-auto p-1.5 text-[12px]", isBrutal ? "border-[1.5px] border-arctic-border bg-arctic-surface" : "rounded-control border border-arctic-border/60 bg-arctic-raised")} role="menu">
+                {SNIPPET_GROUPS.map((group) => (
+                  <div className="mb-1 last:mb-0" key={group.title}>
+                    <div className="px-2 pb-0.5 pt-1 text-[11px] font-bold uppercase tracking-wide text-arctic-muted">{group.title}</div>
+                    <div className="grid gap-0.5 sm:grid-cols-2 lg:grid-cols-4">
+                      {group.items.map((item) => (
+                        <MenuItem key={item.label} onClick={() => insertSnippet(item)} title={item.hint}>
+                          {item.label}
+                        </MenuItem>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : null}
             {figureMenu ? (
               <div className={clsx("mx-2 mb-1.5 grid gap-1 p-1.5 text-[12px] sm:grid-cols-2", isBrutal ? "border-[1.5px] border-arctic-border bg-arctic-surface" : "rounded-control border border-arctic-border/60 bg-arctic-raised")} role="menu">
                 <MenuItem onClick={() => insertFigure("side")} title="\\immini{đề + phương án}{hình}">Hình đang vẽ → bên phải đề</MenuItem>

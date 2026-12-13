@@ -102,6 +102,14 @@ export const COMPLETIONS: readonly Completion[] = [
   c("begin{itemize}", "\\begin{itemize}\n\t\\item §\n\\end{itemize}", "danh sách gạch đầu dòng"),
   c("begin{enumerate}", "\\begin{enumerate}\n\t\\item §\n\\end{enumerate}", "danh sách đánh số"),
   c("begin{ex}", "\\begin{ex}\n\t§\n\\end{ex}", "khung câu hỏi"),
+  c("begin{enumerate}[a)]", "\\begin{enumerate}[a)]\n\t\\item §\n\t\\item \n\\end{enumerate}", "các ý a), b)"),
+  c("begin{align*}", "\\begin{align*}\n\t§ &= \\\\\n\t&= \n\\end{align*}", "biến đổi thẳng dấu ="),
+  c("begin{tabular}", "\\begin{tabular}{|c|c|}\n\t\\hline\n\t§ & \\\\\n\t\\hline\n\\end{tabular}", "bảng kẻ ô"),
+  c("begin{multicols}", "\\begin{multicols}{2}\n\t§\n\\end{multicols}", "chia 2 cột"),
+  c("heva", "\\heva{§ \\\\ }", "hệ (ngoặc nhọn)", "\\heva{x+y=1\\\\x-y=3}"),
+  c("hoac", "\\hoac{§ \\\\ }", "hoặc (ngoặc vuông)", "\\hoac{x=1\\\\x=2}"),
+  c("phantichcot", "\\phantichcot{§}", "sơ đồ cột phân tích ra thừa số nguyên tố"),
+  c("phantichcay", "\\phantichcay{§}", "sơ đồ cây phân tích ra thừa số nguyên tố"),
   c("choice", "\\choice\n\t{\\True §}\n\t{}\n\t{}\n\t{}", "4 phương án A, B, C, D"),
   c("choiceTF", "\\choiceTF\n\t{\\True §}\n\t{}\n\t{}\n\t{}", "đúng / sai a), b), c), d)"),
   c("shortans", "\\shortans{§}", "đáp số trả lời ngắn"),
@@ -159,7 +167,7 @@ export function completionPrefix(value: string, cursor: number): string | null {
 }
 
 /** Commands for the question text (not used inside $…$). */
-const TEXT_ONLY = new Set(["begin{ex}", "begin{center}", "begin{itemize}", "begin{enumerate}", "choice", "choiceTF", "shortans", "loigiai", "True", "immini", "hinhve", "textbf", "textit", "underline"]);
+const TEXT_ONLY = new Set(["begin{enumerate}[a)]", "begin{tabular}", "begin{multicols}", "begin{align*}", "phantichcot", "phantichcay", "begin{ex}", "begin{center}", "begin{itemize}", "begin{enumerate}", "choice", "choiceTF", "shortans", "loigiai", "True", "immini", "hinhve", "textbf", "textit", "underline"]);
 
 export function matchCompletions(prefix: string, inMath = false): Completion[] {
   const lower = prefix.toLowerCase();

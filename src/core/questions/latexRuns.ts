@@ -1,4 +1,5 @@
 import { readGroup, stripComments } from "./exParser";
+import { factorColumnRows, leadingOption, listLabeler, parseFactorArg, parseTabular, primeFactors } from "./latexExtras";
 
 /**
  * LaTeX of a question → paragraphs of text runs, math and figures, for writing
@@ -10,7 +11,20 @@ export type Inline =
   | { readonly kind: "figure"; readonly id: string }
   | { readonly kind: "break" };
 
-export type Paragraph = { readonly items: readonly Inline[]; readonly align?: "center"; readonly prefix?: string };
+export type CellAlign = "left" | "center" | "right";
+
+/** A table (tabular, or the column of \phantichcot) placed as its own block. */
+export type TableBlock = {
+  readonly rows: readonly (readonly (readonly Paragraph[])[])[];
+  readonly align: readonly CellAlign[];
+  /** "grid": all rules; "factor": only the vertical rule between the two columns; "none". */
+  readonly rules: "grid" | "factor" | "none";
+};
+
+export type Paragraph = { readonly items: readonly Inline[]; readonly align?: "center"; readonly prefix?: string; readonly table?: TableBlock };
+
+/** Id of the picture made for \phantichcay{n} (the Word export draws these like figures). */
+export const factorTreeId = (n: number) => `__phantichcay_${n}`;
 
 type Style = { readonly bold?: boolean; readonly italic?: boolean; readonly underline?: boolean };
 
@@ -18,7 +32,7 @@ const MATH_ENVS = new Set(["align", "align*", "gather", "gather*", "equation", "
 const SIMPLE: Readonly<Record<string, string>> = { "%": "%", "&": "&", _: "_", "#": "#", "{": "{", "}": "}", $: "$", ",": " ", ";": " ", " ": " ", quad: "    ", qquad: "        ", dots: "…", ldots: "…", hfill: "    " };
 const WRAP: Readonly<Record<string, Style>> = { emph: { italic: true }, mbox: {}, text: {}, textbf: { bold: true }, textit: { italic: true }, textrm: {}, underline: { underline: true } };
 const DROP_WITH_ARG = new Set(["vspace", "hspace", "vspace*", "hspace*", "label", "color"]);
-const DROP = new Set(["noindent", "centering", "medskip", "smallskip", "bigskip", "indent", "small", "large", "Large", "normalsize", "footnotesize", "par", "newline"]);
+const DROP = new Set(["columnbreak", "noindent", "centering", "medskip", "smallskip", "bigskip", "indent", "small", "large", "Large", "normalsize", "footnotesize", "par", "newline"]);
 
 function findEnd(source: string, name: string, from: number): { inner: string; end: number } | null {
   const begin = `\\begin{${name}}`;
@@ -40,11 +54,13 @@ function findEnd(source: string, name: string, from: number): { inner: string; e
 /** Splits LaTeX into paragraphs (blank lines, display math, lists, center…). */
 export function latexToParagraphs(source: string): Paragraph[] {
   const paragraphs: Paragraph[] = [];
-  let items: Inline[] = [];
+  // One array for the whole reading: flush() empties it in place (reassigning it would leave the
+  // reader writing into the old array, losing every word after a display formula, list or center).
+  const items: Inline[] = [];
   const flush = (extra: Partial<Paragraph> = {}) => {
     const trimmed = trimItems(items);
     if (trimmed.length > 0 || extra.prefix) paragraphs.push({ items: trimmed, ...extra });
-    items = [];
+    items.length = 0;
   };
   read(stripComments(source), {}, items, flush, paragraphs);
   flush();
@@ -123,15 +139,27 @@ function read(src: string, style: Style, items: Inline[], flush: (extra?: Partia
             paragraphs.push({ align: "center", items: [{ display: true, kind: "math", tex: `\\begin{${name}}${found.inner}\\end{${name}}` }] });
           } else if (name === "itemize" || name === "enumerate") {
             flush();
-            found.inner
+            const { option, rest } = leadingOption(found.inner);
+            const label = name === "enumerate" ? listLabeler(option) : null;
+            rest
               .split(/\\item(?![A-Za-z])/)
               .slice(1)
               .forEach((item, index) => {
                 const inner: Inline[] = [];
                 const sub: Paragraph[] = [];
                 read(item.replace(/^\s*\[[^\]]*\]/, ""), style, inner, () => undefined, sub);
-                paragraphs.push(...sub, { items: trimItems(inner), prefix: name === "itemize" ? "• " : `${index + 1}. ` });
+                paragraphs.push(...sub, { items: trimItems(inner), prefix: name === "itemize" ? "• " : label ? `${label(index)} ` : `${index + 1}. ` });
               });
+          } else if (name === "multicols" || name === "multicols*") {
+            // Word: the items one under another (columns are not reproduced).
+            read(found.inner.replace(/^\s*\{\d\}/, ""), style, items, flush, paragraphs);
+          } else if (name === "tabular") {
+            const table = parseTabular(found.inner);
+            if (table) {
+              flush();
+              const ruled = table.vlines.some(Boolean) || table.hlines.some(Boolean);
+              paragraphs.push({ items: [], table: { align: table.align, rows: table.rows.map((cells) => table.align.map((_, c) => cellParagraphs(cells[c] ?? "", style))), rules: ruled ? "grid" : "none" } });
+            } else read(found.inner, style, items, flush, paragraphs);
           } else if (name === "center") {
             flush();
             const inner: Inline[] = [];
@@ -175,6 +203,31 @@ function read(src: string, style: Style, items: Inline[], flush: (extra?: Partia
             pushText();
             read(body.content, { ...style, ...(WRAP[name] ?? {}) }, items, flush, paragraphs);
             i = body.end;
+            continue;
+          }
+        }
+        if (name === "phantichcot" || name === "phantichcay") {
+          const arg = readGroup(src, j);
+          if (arg) {
+            pushText();
+            const n = parseFactorArg(arg.content);
+            const rows = name === "phantichcot" ? factorColumnRows(n) : null;
+            if (rows) {
+              flush();
+              const cell = (value: number | null): Paragraph[] => (value === null ? [] : [{ items: [{ display: false, kind: "math", tex: String(value) }] }]);
+              paragraphs.push({ items: [], table: { align: ["right", "left"], rows: rows.map(([value, p]) => [cell(value), cell(p)]), rules: "factor" } });
+            } else if (name === "phantichcay" && primeFactors(n)) items.push({ id: factorTreeId(n), kind: "figure" });
+            else items.push({ italic: true, kind: "text", text: `[Cần số nguyên từ 2 đến 1 000 000 000: ${arg.content}]` });
+            i = arg.end;
+            continue;
+          }
+        }
+        if ((name === "heva" || name === "hoac") && src[j] === "{") {
+          const arg = readGroup(src, j);
+          if (arg) {
+            pushText();
+            items.push({ display: false, kind: "math", tex: `\\${name}{${arg.content}}` });
+            i = arg.end;
             continue;
           }
         }
@@ -224,4 +277,13 @@ function read(src: string, style: Style, items: Inline[], flush: (extra?: Partia
     i += 1;
   }
   pushText();
+}
+
+/** A table cell's LaTeX → its paragraphs (an empty cell has none). */
+function cellParagraphs(text: string, style: Style): Paragraph[] {
+  const items: Inline[] = [];
+  const sub: Paragraph[] = [];
+  read(text, style, items, () => undefined, sub);
+  const trimmed = trimItems(items);
+  return trimmed.length > 0 ? [...sub, { items: trimmed }] : sub;
 }

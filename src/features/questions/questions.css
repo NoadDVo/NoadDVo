@@ -219,3 +219,59 @@
 .ndv-present-dark .ndv-figure svg {
   filter: invert(1) hue-rotate(180deg);
 }
+
+/* Ready-made commands ("Mẫu lệnh"): labelled lists, columns, tables, factor diagrams. */
+.ndv-q ol.ndv-list-labeled {
+  list-style: none;
+  padding-left: 0.4em;
+}
+.ndv-q .ndv-list-labeled > li {
+  break-inside: avoid;
+}
+.ndv-q .ndv-li-label {
+  font-weight: 700;
+  margin-right: 0.2em;
+}
+.ndv-q .ndv-multicols {
+  column-count: var(--mcols, 2);
+  column-gap: 1.5em;
+}
+.ndv-q .ndv-multicols > .ndv-list {
+  margin: 0;
+}
+.ndv-q .ndv-tabular {
+  border-collapse: collapse;
+  display: inline-table;
+  margin: 0.3em 0;
+  vertical-align: middle;
+}
+.ndv-q .ndv-center .ndv-tabular,
+.ndv-q .ndv-center .ndv-factor-column {
+  margin-left: auto;
+  margin-right: auto;
+}
+.ndv-q .ndv-tabular td {
+  padding: 0.2em 0.6em;
+  vertical-align: middle;
+}
+.ndv-q .ndv-factor-column {
+  border-collapse: collapse;
+  display: inline-table;
+  margin: 0.3em 0;
+  vertical-align: top;
+}
+.ndv-q .ndv-factor-column td {
+  padding: 0.05em 0.5em;
+}
+.ndv-q .ndv-fc-n {
+  border-right: 1.5px solid currentColor;
+  text-align: right;
+}
+.ndv-q .ndv-fc-p {
+  text-align: left;
+}
+.ndv-q .ndv-factor {
+  display: inline-block;
+  margin: 0.2em 0;
+  vertical-align: top;
+}

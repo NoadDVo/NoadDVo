@@ -1,5 +1,7 @@
 import { clsx } from "clsx";
 import katex from "katex";
+
+import { KATEX_MACROS } from "../../core/questions/latexExtras";
 import { X } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -10,7 +12,7 @@ const rendered = new Map<string, string>();
 function typeset(tex: string): string {
   let html = rendered.get(tex);
   if (!html) {
-    html = katex.renderToString(tex, { displayMode: false, output: "html", strict: "ignore", throwOnError: false });
+    html = katex.renderToString(tex, { macros: { ...KATEX_MACROS }, displayMode: false, output: "html", strict: "ignore", throwOnError: false });
     rendered.set(tex, html);
   }
   return html;

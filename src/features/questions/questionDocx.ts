@@ -3,7 +3,8 @@ import katex from "katex";
 import { mml2omml } from "mathml2omml";
 
 import { isExSource, optionLabel, parseQuestion, questionNumbers } from "../../core/questions/exParser";
-import { latexToParagraphs, type Inline, type Paragraph } from "../../core/questions/latexRuns";
+import { factorTreeSvg, KATEX_MACROS, parseFactorArg } from "../../core/questions/latexExtras";
+import { factorTreeId, latexToParagraphs, type Inline, type Paragraph } from "../../core/questions/latexRuns";
 import { arrangeQuestions, type TexExportOptions } from "./questionExport";
 import { answerKey, optionColumns } from "./questionHtml";
 import type { ParsedQuestion } from "../../core/questions/exParser";
@@ -15,6 +16,8 @@ import type { QuestionDeck } from "./questionStore";
  * columns, true/false tables, optional answers and solutions, answer key.
  */
 export type FigureImage = { readonly data: Uint8Array; readonly width: number; readonly height: number };
+/** A picture for the document: its size factor (figures) or a fixed width in px (factor trees). */
+type DocImage = FigureImage & { readonly scale?: number; readonly widthPx?: number };
 export type Rasterize = (svg: string) => Promise<FigureImage | null>;
 export type DocxOptions = TexExportOptions & { readonly reveal: "none" | "answer" | "solution" };
 
@@ -100,9 +103,34 @@ export function unwrapTokenElements(mathml: string): string {
   return out;
 }
 
+/**
+ * mathml2omml centres every column of a matrix; align / aligned / cases need their own
+ * alignment (right | left …) so the = signs line up. Takes it from the MathML tables, in order.
+ */
+export function alignMatrixColumns(omml: string, mathml: string): string {
+  const aligns = [...mathml.matchAll(/<mtable\b([^>]*)>/g)].map((match) => /columnalign="([^"]*)"/.exec(match[1] ?? "")?.[1]?.trim().split(/\s+/) ?? null);
+  let k = 0;
+  return omml.replace(/<m:mcs>[\s\S]*?<\/m:mcs>/g, (block) => {
+    const columns = aligns[k];
+    k += 1;
+    const count = Number(/<m:count m:val="(\d+)"\/>/.exec(block)?.[1] ?? 0);
+    if (!columns || count === 0 || columns.every((value) => value === "center")) return block;
+    const jc = (value: string) => (value === "right" || value === "left" ? value : "center");
+    const cells = Array.from({ length: count }, (_, c) => `<m:mc><m:mcPr><m:count m:val="1"/><m:mcJc m:val="${jc(columns[c % columns.length]!)}"/></m:mcPr></m:mc>`);
+    return `<m:mcs>${cells.join("")}</m:mcs>`;
+  });
+}
+
 export function texToOmml(tex: string): string | null {
   try {
-    const html = katex.renderToString(tex, { displayMode: false, output: "mathml", strict: "ignore", throwOnError: true });
+    const render = (displayMode: boolean) => katex.renderToString(tex, { displayMode, macros: { ...KATEX_MACROS }, output: "mathml", strict: "ignore", throwOnError: true });
+    let html: string;
+    try {
+      html = render(false);
+    } catch {
+      // align*, gather… exist only as display formulas.
+      html = render(true);
+    }
     const mathml = /<math[\s\S]*<\/math>/.exec(html)?.[0];
     if (!mathml) return null;
     // mathml2omml decodes &lt; &gt; &amp; but never re-escapes them, which yields
@@ -113,7 +141,7 @@ export function texToOmml(tex: string): string | null {
       .replace(/&gt;|&#62;|&#x3[eE];/g, "\uE001")
       .replace(/&amp;|&#38;|&#x26;/g, "\uE002");
     const omml = mml2omml(shielded).replace(/\uE000/g, "&lt;").replace(/\uE001/g, "&gt;").replace(/\uE002/g, "&amp;");
-    return sanitizeOmml(omml);
+    return alignMatrixColumns(sanitizeOmml(omml), shielded);
   } catch {
     return null;
   }
@@ -142,7 +170,7 @@ class DocBuilder {
   private readonly figureRel = new Map<string, { rId: string; image: FigureImage }>();
   private drawingId = 0;
 
-  constructor(private readonly images: ReadonlyMap<string, FigureImage & { readonly scale?: number }>) {}
+  constructor(private readonly images: ReadonlyMap<string, DocImage>) {}
 
   private picture(id: string, maxWidthPx: number): string {
     const image = this.images.get(id);
@@ -158,7 +186,7 @@ class DocBuilder {
     }
     // Every figure at the same printed size (it is rasterised at high resolution), times the
     // size chosen in the exam, never wider than the text column (≈ 640 px).
-    const target = Math.min(maxWidthPx * (image.scale ?? 1), TEXT_WIDTH / 15);
+    const target = Math.min(image.widthPx ?? maxWidthPx * (image.scale ?? 1), TEXT_WIDTH / 15);
     const scale = target / rel.image.width;
     const cx = Math.round(rel.image.width * scale * EMU_PER_PX);
     const cy = Math.round(rel.image.height * scale * EMU_PER_PX);
@@ -179,30 +207,53 @@ class DocBuilder {
       .join("");
   }
 
-  paragraph(content: string, options: { readonly align?: "center"; readonly after?: number; readonly keepNext?: boolean } = {}): string {
+  paragraph(content: string, options: { readonly align?: "center" | "right"; readonly after?: number; readonly keepNext?: boolean } = {}): string {
     const props = `${options.keepNext ? "<w:keepNext/>" : ""}<w:spacing w:after="${options.after ?? 60}"/>${options.align ? `<w:jc w:val="${options.align}"/>` : ""}`;
     return `<w:p><w:pPr>${props}</w:pPr>${content}</w:p>`;
   }
 
   paragraphs(list: readonly Paragraph[], lead = "", figureWidth = 330): string[] {
     if (list.length === 0) return lead ? [this.paragraph(lead)] : [];
-    return list.map((paragraph, index) => {
+    return list.flatMap((paragraph, index) => {
+      if (paragraph.table) {
+        const table = paragraph.table;
+        const columns = table.align.length;
+        // Narrow columns for short content (signs, numbers); never wider than the text.
+        const width = Math.min(Math.floor(TEXT_WIDTH / columns), table.rules === "factor" ? 1100 : 1900);
+        const cells = table.rows.map((row) =>
+          row.map((cell, c) => {
+            const align = table.align[c] === "left" ? undefined : table.align[c];
+            return cell.length === 0 ? this.paragraph("", { after: 0, ...(align ? { align } : {}) }) : cell.map((item) => this.paragraph(this.inline(item.items, 200), { after: 0, ...(align ? { align } : {}) })).join("");
+          }),
+        );
+        const block = this.table(cells, Array.from({ length: columns }, () => width), table.rules === "none" ? false : table.rules === "grid" ? true : "factor", true);
+        // A question that starts with a table still shows "Câu k." first.
+        return index === 0 && lead ? [this.paragraph(lead), block] : [block];
+      }
       const display = paragraph.items.length === 1 && paragraph.items[0]?.kind === "math" && paragraph.items[0].display;
-      const body = display ? `<m:oMathPara>${texToOmml((paragraph.items[0] as { tex: string }).tex) ?? run((paragraph.items[0] as { tex: string }).tex)}</m:oMathPara>` : this.inline(paragraph.items, figureWidth);
+      const displayTex = display ? (paragraph.items[0] as { tex: string }).tex : "";
+      const displayOmml = display ? texToOmml(displayTex) : null;
+      // A formula Word cannot take stays as text (a run may not sit inside <m:oMathPara>).
+      const body = display ? (displayOmml ? `<m:oMathPara>${displayOmml}</m:oMathPara>` : run(displayTex, { italic: true })) : this.inline(paragraph.items, figureWidth);
       const prefix = paragraph.prefix ? run(paragraph.prefix) : "";
       return this.paragraph(`${index === 0 ? lead : ""}${prefix}${body}`, paragraph.align ? { align: paragraph.align } : {});
     });
   }
 
-  table(rows: readonly (readonly string[])[], widths: readonly number[], borders: boolean): string {
-    const border = borders ? "single" : "nil";
-    const edges = ["top", "left", "bottom", "right", "insideH", "insideV"].map((edge) => `<w:${edge} w:val="${border}" w:sz="4" w:space="0" w:color="808080"/>`).join("");
+  table(rows: readonly (readonly string[])[], widths: readonly number[], borders: boolean | "factor", center = false): string {
+    // "factor": only the vertical rule between the columns (the column diagram of a factorisation).
+    const edges = ["top", "left", "bottom", "right", "insideH", "insideV"]
+      .map((edge) => {
+        const on = borders === "factor" ? edge === "insideV" : borders;
+        return `<w:${edge} w:val="${on ? "single" : "nil"}" w:sz="${borders === "factor" ? 8 : 4}" w:space="0" w:color="${borders === "factor" ? "000000" : "808080"}"/>`;
+      })
+      .join("");
     const grid = widths.map((width) => `<w:gridCol w:w="${width}"/>`).join("");
     const body = rows
       // A cell must end with a paragraph (Word / LibreOffice drop the layout otherwise).
       .map((cells) => `<w:tr>${cells.map((cell, index) => `<w:tc><w:tcPr><w:tcW w:w="${widths[index]}" w:type="dxa"/><w:vAlign w:val="top"/></w:tcPr>${cell}${!cell || cell.endsWith("</w:tbl>") ? this.paragraph("", { after: 0 }) : ""}</w:tc>`).join("")}</w:tr>`)
       .join("");
-    return `<w:tbl><w:tblPr><w:tblW w:w="${widths.reduce((a, b) => a + b, 0)}" w:type="dxa"/><w:tblBorders>${edges}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="60" w:type="dxa"/><w:right w:w="60" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${grid}</w:tblGrid>${body}</w:tbl>`;
+    return `<w:tbl><w:tblPr><w:tblW w:w="${widths.reduce((a, b) => a + b, 0)}" w:type="dxa"/>${center ? '<w:jc w:val="center"/>' : ""}<w:tblBorders>${edges}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="60" w:type="dxa"/><w:right w:w="60" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${grid}</w:tblGrid>${body}</w:tbl>`;
   }
 
   /** Flattens an option's paragraphs into one line (breaks between them). */
@@ -280,11 +331,19 @@ export async function deckToDocx(deck: QuestionDeck, options: DocxOptions, raste
   const sources = arrangeQuestions(deck, options);
   const used = new Set<string>();
   sources.forEach((source) => source.replace(/\\hinhve\{([^}]*)\}/g, (_match, id: string) => (used.add(id.trim()), "")));
-  const images = new Map<string, FigureImage & { readonly scale?: number }>();
+  const images = new Map<string, DocImage>();
   for (const id of used) {
     const figure = deck.figures[id];
     const image = figure ? await rasterize(figure.svg) : null;
     if (image) images.set(id, figure?.scale === undefined ? image : { ...image, scale: figure.scale });
+  }
+  // Factor trees (\phantichcay{n}) become pictures at their natural size.
+  const trees = new Set<number>();
+  sources.forEach((source) => source.replace(/\\phantichcay\{([^}]*)\}/g, (_match, arg: string) => (trees.add(parseFactorArg(arg)), "")));
+  for (const n of trees) {
+    const svg = factorTreeSvg(n);
+    const image = svg ? await rasterize(svg) : null;
+    if (svg && image) images.set(factorTreeId(n), { ...image, widthPx: Number(/width="(\d+)"/.exec(svg)?.[1] ?? 200) * 0.9 });
   }
 
   const builder = new DocBuilder(images);

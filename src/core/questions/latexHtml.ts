@@ -1,6 +1,7 @@
 import katex from "katex";
 
 import { readGroup, stripComments } from "./exParser";
+import { factorColumnRows, factorTreeSvg, KATEX_MACROS, leadingOption, listLabeler, parseFactorArg, parseTabular } from "./latexExtras";
 
 /**
  * LaTeX as teachers type it in a question (Vietnamese text, $…$ math, \textbf,
@@ -15,7 +16,7 @@ const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "
 
 function math(tex: string, display: boolean): string {
   try {
-    return katex.renderToString(tex, { displayMode: display, output: "html", strict: "ignore", throwOnError: false, trust: false });
+    return katex.renderToString(tex, { displayMode: display, macros: { ...KATEX_MACROS }, output: "html", strict: "ignore", throwOnError: false, trust: false });
   } catch {
     return `<code class="ndv-tex-error">${escapeHtml(tex)}</code>`;
   }
@@ -53,7 +54,7 @@ const WRAP: Readonly<Record<string, [string, string]>> = {
   textsc: ['<span style="font-variant:small-caps">', "</span>"], texttt: ["<code>", "</code>"], textcolor: ["", ""],
 };
 const DROP_WITH_ARG = new Set(["vspace", "hspace", "vspace*", "hspace*", "label", "setlength"]);
-const DROP = new Set(["noindent", "centering", "medskip", "smallskip", "bigskip", "indent", "item", "small", "large", "Large", "normalsize", "footnotesize"]);
+const DROP = new Set(["columnbreak", "noindent", "centering", "medskip", "smallskip", "bigskip", "indent", "item", "small", "large", "Large", "normalsize", "footnotesize"]);
 
 export function latexToHtml(source: string, figures: FigureResolver = () => null): string {
   return render(stripComments(source), figures)
@@ -167,6 +168,23 @@ function render(src: string, figures: FigureResolver): string {
             continue;
           }
         }
+        if (name === "phantichcot" || name === "phantichcay") {
+          const arg = readGroup(src, j);
+          if (arg) {
+            out += factorDiagram(name, arg.content);
+            i = arg.end;
+            continue;
+          }
+        }
+        if ((name === "heva" || name === "hoac") && src[j] === "{") {
+          // Typed outside $…$: still show the system / alternatives.
+          const arg = readGroup(src, j);
+          if (arg) {
+            out += math(`\\${name}{${arg.content}}`, false);
+            i = arg.end;
+            continue;
+          }
+        }
         if (name === "hinhve") {
           const id = readGroup(src, j);
           if (id) {
@@ -214,9 +232,24 @@ function environment(name: string, inner: string, figures: FigureResolver): stri
     return `<div class="ndv-display">${math(`\\begin{${name}}${inner}\\end{${name}}`, true)}</div>`;
   }
   if (name === "itemize" || name === "enumerate") {
-    const items = inner.split(/\\item(?![A-Za-z])/).slice(1);
+    const { option, rest } = leadingOption(inner);
+    const items = rest.split(/\\item(?![A-Za-z])/).slice(1);
+    const label = name === "enumerate" ? listLabeler(option) : null;
     const tag = name === "itemize" ? "ul" : "ol";
+    if (label) {
+      // a), (a), 1)… : labels written out, so they show the same everywhere.
+      return `<ol class="ndv-list ndv-list-labeled">${items.map((item, index) => `<li><span class="ndv-li-label">${escapeHtml(label(index))}</span> ${render(item.replace(/^\s*\[[^\]]*\]/, ""), figures)}</li>`).join("")}</ol>`;
+    }
     return `<${tag} class="ndv-list">${items.map((item) => `<li>${render(item.replace(/^\s*\[[^\]]*\]/, ""), figures)}</li>`).join("")}</${tag}>`;
+  }
+  if (name === "multicols" || name === "multicols*") {
+    const count = /^\s*\{(\d)\}/.exec(inner);
+    const body = count ? inner.slice(count[0].length) : inner;
+    return `<div class="ndv-multicols" style="--mcols:${count ? count[1] : 2}">${render(body, figures)}</div>`;
+  }
+  if (name === "tabular" || name === "tabular*" || name === "tabularx") {
+    const table = parseTabular(name === "tabular" ? inner : inner.replace(/^\s*\{[^}]*\}/, ""));
+    if (table) return tabularHtml(table, figures);
   }
   if (name === "center") return `<div class="ndv-center">${render(inner, figures)}</div>`;
   if (name === "tikzpicture") {
@@ -224,4 +257,45 @@ function environment(name: string, inner: string, figures: FigureResolver): stri
   }
   if (name === "ex") return render(inner, figures);
   return render(inner, figures);
+}
+
+function tabularHtml(table: NonNullable<ReturnType<typeof parseTabular>>, figures: FigureResolver): string {
+  const columns = table.align.length;
+  const rows = table.rows
+    .map((cells, r) => {
+      const tds = Array.from({ length: columns }, (_, c) => {
+        const style = [
+          `text-align:${table.align[c]}`,
+          table.vlines[c] && c === 0 ? "border-left:1px solid currentColor" : "",
+          table.vlines[c + 1] ? "border-right:1px solid currentColor" : "",
+          table.hlines[r] ? "border-top:1px solid currentColor" : "",
+          table.hlines[r + 1] && r === table.rows.length - 1 ? "border-bottom:1px solid currentColor" : "",
+        ]
+          .filter(Boolean)
+          .join(";");
+        return `<td style="${style}">${render(cells[c] ?? "", figures)}</td>`;
+      }).join("");
+      return `<tr>${tds}</tr>`;
+    })
+    .join("");
+  return `<table class="ndv-tabular"><tbody>${rows}</tbody></table>`;
+}
+
+/** \phantichcot{60}: the textbook column (number | smallest prime); \phantichcay{60}: the tree. */
+function factorDiagram(name: string, arg: string): string {
+  const n = parseFactorArg(arg);
+  if (name === "phantichcay") {
+    const svg = factorTreeSvg(n);
+    // Sized in em (19px text in the drawing) so it grows with the preview / presenter font.
+    const height = Number(/height="(\d+)"/.exec(svg ?? "")?.[1] ?? 0);
+    if (svg) return `<span class="ndv-factor">${svg.replace("<svg ", `<svg style="height:${(height / 19).toFixed(2)}em;width:auto" `)}</span>`;
+  } else {
+    const rows = factorColumnRows(n);
+    if (rows) {
+      const body = rows.map(([value, p]) => `<tr><td class="ndv-fc-n">${math(String(value), false)}</td><td class="ndv-fc-p">${p === null ? "" : math(String(p), false)}</td></tr>`).join("");
+      return `<table class="ndv-factor-column"><tbody>${body}</tbody></table>`;
+    }
+  }
+  if (!arg.trim()) return `<span class="ndv-figure-missing">[Gõ số cần phân tích vào \\${name}{…}]</span>`;
+  return `<span class="ndv-figure-missing">[Cần số nguyên từ 2 đến 1 000 000 000: ${escapeHtml(arg)}]</span>`;
 }
