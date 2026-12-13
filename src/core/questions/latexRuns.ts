@@ -1,5 +1,5 @@
 import { readGroup, stripComments } from "./exParser";
-import { columnRows, factorColumnRows, leadingOption, listLabeler, parseFactorArg, parseTabular, parseTree, primeFactors, treeId } from "./latexExtras";
+import { columnRows, leadingOption, listLabeler, parseTabular, parseTree, treeId } from "./latexExtras";
 
 /**
  * LaTeX of a question → paragraphs of text runs, math and figures, for writing
@@ -13,7 +13,7 @@ export type Inline =
 
 export type CellAlign = "left" | "center" | "right";
 
-/** A table (tabular, or the column of \phantichcot) placed as its own block. */
+/** A table (tabular, or the column of \sodocot) placed as its own block. */
 export type TableBlock = {
   readonly rows: readonly (readonly (readonly Paragraph[])[])[];
   readonly align: readonly CellAlign[];
@@ -23,8 +23,6 @@ export type TableBlock = {
 
 export type Paragraph = { readonly items: readonly Inline[]; readonly align?: "center"; readonly prefix?: string; readonly table?: TableBlock };
 
-/** Id of the picture made for \phantichcay{n} (the Word export draws these like figures). */
-export const factorTreeId = (n: number) => `__phantichcay_${n}`;
 
 type Style = { readonly bold?: boolean; readonly italic?: boolean; readonly underline?: boolean };
 
@@ -215,22 +213,6 @@ function read(src: string, style: Style, items: Inline[], flush: (extra?: Partia
               paragraphs.push({ items: [], table: { align: ["right", "left"], rows: columnRows(arg.content).map(([left = "", right = ""]) => [cellParagraphs(left, style), cellParagraphs(right, style)]), rules: "factor" } });
             } else if (parseTree(arg.content)) items.push({ id: treeId(arg.content), kind: "figure" });
             else items.push({ italic: true, kind: "text", text: "[Sơ đồ cây chưa đọc được]" });
-            i = arg.end;
-            continue;
-          }
-        }
-        if (name === "phantichcot" || name === "phantichcay") {
-          const arg = readGroup(src, j);
-          if (arg) {
-            pushText();
-            const n = parseFactorArg(arg.content);
-            const rows = name === "phantichcot" ? factorColumnRows(n) : null;
-            if (rows) {
-              flush();
-              const cell = (value: number | null): Paragraph[] => (value === null ? [] : [{ items: [{ display: false, kind: "math", tex: String(value) }] }]);
-              paragraphs.push({ items: [], table: { align: ["right", "left"], rows: rows.map(([value, p]) => [cell(value), cell(p)]), rules: "factor" } });
-            } else if (name === "phantichcay" && primeFactors(n)) items.push({ id: factorTreeId(n), kind: "figure" });
-            else items.push({ italic: true, kind: "text", text: `[Cần số nguyên từ 2 đến 1 000 000 000: ${arg.content}]` });
             i = arg.end;
             continue;
           }

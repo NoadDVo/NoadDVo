@@ -1,7 +1,7 @@
 import katex from "katex";
 
 import { readGroup, stripComments } from "./exParser";
-import { columnRows, factorColumnRows, factorTreeSvg, KATEX_MACROS, leadingOption, listLabeler, parseFactorArg, parseTabular, parseTree, treeSvg } from "./latexExtras";
+import { columnRows, KATEX_MACROS, leadingOption, listLabeler, parseTabular, parseTree, treeSvg } from "./latexExtras";
 
 /**
  * LaTeX as teachers type it in a question (Vietnamese text, $…$ math, \textbf,
@@ -176,14 +176,6 @@ function render(src: string, figures: FigureResolver): string {
             continue;
           }
         }
-        if (name === "phantichcot" || name === "phantichcay") {
-          const arg = readGroup(src, j);
-          if (arg) {
-            out += factorDiagram(name, arg.content);
-            i = arg.end;
-            continue;
-          }
-        }
         if ((name === "heva" || name === "hoac") && src[j] === "{") {
           // Typed outside $…$: still show the system / alternatives.
           const arg = readGroup(src, j);
@@ -308,21 +300,4 @@ function treeHtml(text: string): string {
 function sizedTree(svg: string): string {
   const height = Number(/height="(\d+)"/.exec(svg)?.[1] ?? 0);
   return `<span class="ndv-factor">${svg.replace("<svg ", `<svg style="height:${(height / 19).toFixed(2)}em;width:auto" `)}</span>`;
-}
-
-/** \phantichcot{60}: the textbook column (number | smallest prime); \phantichcay{60}: the tree. */
-function factorDiagram(name: string, arg: string): string {
-  const n = parseFactorArg(arg);
-  if (name === "phantichcay") {
-    const svg = factorTreeSvg(n);
-    if (svg) return sizedTree(svg);
-  } else {
-    const rows = factorColumnRows(n);
-    if (rows) {
-      const body = rows.map(([value, p]) => `<tr><td class="ndv-fc-n">${math(String(value), false)}</td><td class="ndv-fc-p">${p === null ? "" : math(String(p), false)}</td></tr>`).join("");
-      return `<table class="ndv-factor-column"><tbody>${body}</tbody></table>`;
-    }
-  }
-  if (!arg.trim()) return `<span class="ndv-figure-missing">[Gõ số cần phân tích vào \\${name}{…}]</span>`;
-  return `<span class="ndv-figure-missing">[Cần số nguyên từ 2 đến 1 000 000 000: ${escapeHtml(arg)}]</span>`;
 }

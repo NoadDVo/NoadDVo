@@ -5,8 +5,7 @@ import { readGroup } from "./exParser";
  *  - \heva{…} / \hoac{…} (systems and alternatives, as Vietnamese teachers write them);
  *  - enumerate labels a), (a), 1), i)… (enumitem short labels);
  *  - tabular → rows of cells;
- *  - \phantichcot{n} / \phantichcay{n}: prime factorisation as a column or a tree (automatic);
- *  - \sodocot{…} / \sodocay{[…]}: the same diagrams written by the teacher.
+ *  - \sodocot{…} / \sodocay{[…]}: column and tree diagrams (prime factorisation) written by the teacher.
  * Used by the HTML preview, the Word export and the .tex export so all three agree.
  */
 
@@ -141,41 +140,6 @@ export function parseTabular(inner: string): TabularData | null {
   return { align, hlines, rows, vlines };
 }
 
-// ---------------------------------------------------------------- prime factorisation
-
-export const FACTOR_MAX = 1_000_000_000;
-
-/** Prime factors in increasing order (60 → [2, 2, 3, 5]); null when n is not an integer in 2…10⁹. */
-export function primeFactors(n: number): number[] | null {
-  if (!Number.isInteger(n) || n < 2 || n > FACTOR_MAX) return null;
-  const factors: number[] = [];
-  let rest = n;
-  for (let p = 2; p * p <= rest; p += p === 2 ? 1 : 2) {
-    while (rest % p === 0) {
-      factors.push(p);
-      rest /= p;
-    }
-  }
-  if (rest > 1) factors.push(rest);
-  return factors;
-}
-
-/** Rows of the column diagram: [60, 2], [30, 2], [15, 3], [5, 5], [1, null]. */
-export function factorColumnRows(n: number): [number, number | null][] | null {
-  const factors = primeFactors(n);
-  if (!factors) return null;
-  const rows: [number, number | null][] = [];
-  let value = n;
-  for (const p of factors) {
-    rows.push([value, p]);
-    value /= p;
-  }
-  rows.push([1, null]);
-  return rows;
-}
-
-export const parseFactorArg = (text: string) => Number(text.replace(/[\s.,]/g, ""));
-
 // ---------------------------------------------------------------- trees (sơ đồ cây)
 
 export type TreeNode = { readonly label: string; readonly children: readonly TreeNode[] };
@@ -285,34 +249,6 @@ export function treeId(text: string): string {
   return `__sodocay_${(hash >>> 0).toString(36)}`;
 }
 
-// ---------------------------------------------------------------- automatic diagrams (\phantichcot, \phantichcay)
-
-/** The textbook tree of n: n splits into its smallest prime (a leaf) and the rest. */
-export function factorTree(n: number): TreeNode | null {
-  const factors = primeFactors(n);
-  if (!factors) return null;
-  const build = (value: number, k: number): TreeNode =>
-    k === factors.length - 1 ? { children: [], label: String(value) } : { children: [{ children: [], label: String(factors[k]) }, build(value / factors[k]!, k + 1)], label: String(value) };
-  return build(n, 0);
-}
-
-export function factorTreeSvg(n: number): string | null {
-  const tree = factorTree(n);
-  return tree ? treeSvg(tree) : null;
-}
-
-export function factorTreeTikz(n: number): string | null {
-  const tree = factorTree(n);
-  return tree ? treeTikz(tree) : null;
-}
-
-/** .tex for \phantichcot{n}: a tabular with the vertical bar of the textbook. */
-export function factorColumnTex(n: number): string | null {
-  const rows = factorColumnRows(n);
-  if (!rows) return null;
-  return `\\begin{tabular}{r|l}\n${rows.map(([value, p]) => `$${value}$ & ${p === null ? "" : `$${p}$`}`).join(" \\\\\n")}\n\\end{tabular}`;
-}
-
 // ---------------------------------------------------------------- hand-made column (\sodocot)
 
 /** "60 & 2 \\ 30 & 2 \\ 1 &" → [["60","2"],["30","2"],["1",""]]: what the teacher wrote, cell by cell. */
@@ -356,17 +292,11 @@ function replaceCommand(source: string, name: string, make: (content: string) =>
   return out + source.slice(last);
 }
 
-/** Replaces the diagram commands with plain LaTeX (tabular / TikZ) for the .tex export. */
-export function expandFactorCommands(source: string): string {
-  let out = source.replace(/\\phantich(cot|cay)\{([^}]*)\}/g, (match, kind: string, arg: string) => {
-    const n = parseFactorArg(arg);
-    const tex = kind === "cot" ? factorColumnTex(n) : factorTreeTikz(n);
-    return tex ?? `% ${match}: số không hợp lệ (cần số nguyên từ 2 đến 1 000 000 000)`;
-  });
-  out = replaceCommand(out, "sodocot", columnTex);
-  out = replaceCommand(out, "sodocay", (content) => {
+/** Replaces \sodocot / \sodocay with plain LaTeX (tabular / TikZ) for the .tex export. */
+export function expandDiagramCommands(source: string): string {
+  const columns = replaceCommand(source, "sodocot", columnTex);
+  return replaceCommand(columns, "sodocay", (content) => {
     const tree = parseTree(content);
-    return tree ? treeTikz(tree) : `% \\sodocay: chưa đọc được cây (viết dạng [60 [2] [30 [2] [15 [3] [5]]]])`;
+    return tree ? treeTikz(tree) : `% \\sodocay: chưa đọc được cây (viết dạng [số [nhánh] [nhánh]])`;
   });
-  return out;
 }

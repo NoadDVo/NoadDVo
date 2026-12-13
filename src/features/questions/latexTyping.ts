@@ -108,10 +108,8 @@ export const COMPLETIONS: readonly Completion[] = [
   c("begin{multicols}", "\\begin{multicols}{2}\n\t§\n\\end{multicols}", "chia 2 cột"),
   c("heva", "\\heva{§ \\\\ }", "hệ (ngoặc nhọn)", "\\heva{x+y=1\\\\x-y=3}"),
   c("hoac", "\\hoac{§ \\\\ }", "hoặc (ngoặc vuông)", "\\hoac{x=1\\\\x=2}"),
-  c("sodocot", "\\sodocot{\n\t§ & \\\\\n\t & \n}", "sơ đồ cột tự điền (số & ước)"),
-  c("sodocay", "\\sodocay{[§ [] []]}", "sơ đồ cây tự điền [số [nhánh] [nhánh]]"),
-  c("phantichcot", "\\phantichcot{§}", "sơ đồ cột phân tích ra thừa số nguyên tố"),
-  c("phantichcay", "\\phantichcay{§}", "sơ đồ cây phân tích ra thừa số nguyên tố"),
+  c("sodocot", "\\sodocot{\n\t§ & \\\\\n\t & \n}", "sơ đồ cột: mỗi dòng số & ước"),
+  c("sodocay", "\\sodocay{[§ [] []]}", "sơ đồ cây: [số [nhánh] [nhánh]]"),
   c("choice", "\\choice\n\t{\\True §}\n\t{}\n\t{}\n\t{}", "4 phương án A, B, C, D"),
   c("choiceTF", "\\choiceTF\n\t{\\True §}\n\t{}\n\t{}\n\t{}", "đúng / sai a), b), c), d)"),
   c("shortans", "\\shortans{§}", "đáp số trả lời ngắn"),
@@ -169,7 +167,7 @@ export function completionPrefix(value: string, cursor: number): string | null {
 }
 
 /** Commands for the question text (not used inside $…$). */
-const TEXT_ONLY = new Set(["begin{enumerate}[a)]", "begin{tabular}", "begin{multicols}", "begin{align*}", "phantichcot", "phantichcay", "sodocot", "sodocay", "begin{ex}", "begin{center}", "begin{itemize}", "begin{enumerate}", "choice", "choiceTF", "shortans", "loigiai", "True", "immini", "hinhve", "textbf", "textit", "underline"]);
+const TEXT_ONLY = new Set(["begin{enumerate}[a)]", "begin{tabular}", "begin{multicols}", "begin{align*}", "sodocot", "sodocay", "begin{ex}", "begin{center}", "begin{itemize}", "begin{enumerate}", "choice", "choiceTF", "shortans", "loigiai", "True", "immini", "hinhve", "textbf", "textit", "underline"]);
 
 export function matchCompletions(prefix: string, inMath = false): Completion[] {
   const lower = prefix.toLowerCase();

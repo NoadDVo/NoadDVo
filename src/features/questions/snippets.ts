@@ -10,7 +10,8 @@ export type Snippet = {
   readonly block?: boolean;
 };
 
-export type SnippetGroup = { readonly title: string; readonly items: readonly Snippet[] };
+/** `note`: a short how-to shown under the group's title in the menu. */
+export type SnippetGroup = { readonly title: string; readonly items: readonly Snippet[]; readonly note?: string };
 
 const list = (columns: number, count: number) => {
   const items = Array.from({ length: count }, (_, k) => `\t\\item ${k === 0 ? "§" : ""}`).join("\n");
@@ -38,7 +39,7 @@ export const SNIPPET_GROUPS: readonly SnippetGroup[] = [
       { block: true, hint: "Các dòng ⇒ thẳng hàng", label: "Suy ra ⇒", source: "\\begin{align*}\n\t& §\\\\\n\t\\Rightarrow\\ & \\\\\n\t\\Rightarrow\\ & \n\\end{align*}" },
       { hint: "Hệ phương trình, ngoặc nhọn — \\heva{…}", label: "Hệ { (\\heva)", source: "$\\heva{§ \\\\ }$" },
       { hint: "Hoặc, ngoặc vuông — \\hoac{…}", label: "Hoặc [ (\\hoac)", source: "$\\hoac{x = § \\\\ x = }$" },
-      { hint: "Ghi điều kiện xác định", label: "Điều kiện: …", source: "Điều kiện: $§$." },
+      { hint: "Ghi điều kiện xác định", label: "Điều kiện: …", source: "Điều kiện: $§ $." },
       { hint: "Câu kết luận", label: "Vậy …", source: "Vậy §." },
     ],
   },
@@ -69,21 +70,10 @@ export const SNIPPET_GROUPS: readonly SnippetGroup[] = [
   },
   {
     title: "Phân tích ra thừa số nguyên tố",
+    note: "Cột: mỗi dòng “số & ước nguyên tố \\\\”, thêm dòng nếu cần. Cây: [số [nhánh] [nhánh]] — nhánh nào còn tách được thì viết tiếp ngoặc [ ] bên trong nhánh đó; nhánh cuối (số nguyên tố) tự khoanh tròn; để trống [ ] cho học sinh điền.",
     items: [
-      {
-        block: true,
-        hint: "Tự điền: mỗi dòng “số & ước nguyên tố \\\\”, ô có thể để trống cho học sinh",
-        label: "Sơ đồ cột (tự điền)",
-        source: "\\begin{center}\n\\sodocot{\n\t§60 & 2 \\\\\n\t30 & 2 \\\\\n\t15 & 3 \\\\\n\t5 & 5 \\\\\n\t1 &\n}\n\\end{center}",
-      },
-      {
-        block: true,
-        hint: "Tự điền: [số [nhánh] [nhánh]] — nút không có nhánh (số nguyên tố) được khoanh tròn",
-        label: "Sơ đồ cây (tự điền)",
-        source: "\\begin{center}\n\\sodocay{[§60 [6 [2] [3]] [10 [2] [5]]]}\n\\end{center}",
-      },
-      { block: true, hint: "Chỉ gõ số, máy tự chia dần cho số nguyên tố nhỏ nhất", label: "Sơ đồ cột (tự động)", source: "\\begin{center}\n\\phantichcot{§}\n\\end{center}" },
-      { block: true, hint: "Chỉ gõ số, máy tự tách", label: "Sơ đồ cây (tự động)", source: "\\begin{center}\n\\phantichcay{§}\n\\end{center}" },
+      { block: true, hint: "Mỗi dòng: số & ước nguyên tố \\\\ — thêm dòng nếu cần", label: "Sơ đồ cột", source: "\\begin{center}\n\\sodocot{\n\t§ & \\\\\n\t & \\\\\n\t & \n}\n\\end{center}" },
+      { block: true, hint: "[số [nhánh] [nhánh]] — nhánh còn tách được thì viết tiếp [ ] bên trong", label: "Sơ đồ cây", source: "\\begin{center}\n\\sodocay{[§ [ ] [ ]]}\n\\end{center}" },
     ],
   },
 ];

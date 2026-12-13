@@ -2,7 +2,7 @@ import { useGeometryStore } from "../../app/store/geometryStore";
 import { useUiStore } from "../../app/store/uiStore";
 import { buildPrintableSvg } from "../../core/export/PrintExport";
 import { requiredTikzLibraries } from "../../core/export/ExportTex";
-import { expandFactorCommands, TEX_PREAMBLE_EXTRAS } from "../../core/questions/latexExtras";
+import { expandDiagramCommands, TEX_PREAMBLE_EXTRAS } from "../../core/questions/latexExtras";
 import { exLayoutForTex, isExSource, parseQuestion, questionNumbers, reorderOptions } from "../../core/questions/exParser";
 import { generateTikz } from "../../core/tikz";
 import { answerKey, questionToHtml } from "./questionHtml";
@@ -75,7 +75,7 @@ function texBlocks(sources: readonly string[], figures: QuestionDeck["figures"])
   const numbers = questionNumbers(sources);
   return sources
     .map((source, index) => {
-      const block = withTikz(expandFactorCommands(exLayoutForTex(source.trim())), figures);
+      const block = withTikz(expandDiagramCommands(exLayoutForTex(source.trim())), figures);
       return numbers[index] === null ? block : `% Câu ${numbers[index]}\n${block}`;
     })
     .join("\n\n");

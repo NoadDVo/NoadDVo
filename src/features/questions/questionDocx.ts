@@ -3,8 +3,8 @@ import katex from "katex";
 import { mml2omml } from "mathml2omml";
 
 import { isExSource, optionLabel, parseQuestion, questionNumbers } from "../../core/questions/exParser";
-import { commandArgs, factorTreeSvg, KATEX_MACROS, parseFactorArg, parseTree, treeId, treeSvg } from "../../core/questions/latexExtras";
-import { factorTreeId, latexToParagraphs, type Inline, type Paragraph } from "../../core/questions/latexRuns";
+import { commandArgs, KATEX_MACROS, parseTree, treeId, treeSvg } from "../../core/questions/latexExtras";
+import { latexToParagraphs, type Inline, type Paragraph } from "../../core/questions/latexRuns";
 import { arrangeQuestions, type TexExportOptions } from "./questionExport";
 import { answerKey, optionColumns } from "./questionHtml";
 import type { ParsedQuestion } from "../../core/questions/exParser";
@@ -16,7 +16,7 @@ import type { QuestionDeck } from "./questionStore";
  * columns, true/false tables, optional answers and solutions, answer key.
  */
 export type FigureImage = { readonly data: Uint8Array; readonly width: number; readonly height: number };
-/** A picture for the document: its size factor (figures) or a fixed width in px (factor trees). */
+/** A picture for the document: its size factor (figures) or a fixed width in px (trees). */
 type DocImage = FigureImage & { readonly scale?: number; readonly widthPx?: number };
 export type Rasterize = (svg: string) => Promise<FigureImage | null>;
 export type DocxOptions = TexExportOptions & { readonly reveal: "none" | "answer" | "solution" };
@@ -337,15 +337,7 @@ export async function deckToDocx(deck: QuestionDeck, options: DocxOptions, raste
     const image = figure ? await rasterize(figure.svg) : null;
     if (image) images.set(id, figure?.scale === undefined ? image : { ...image, scale: figure.scale });
   }
-  // Factor trees (\phantichcay{n}) become pictures at their natural size.
-  const trees = new Set<number>();
-  sources.forEach((source) => source.replace(/\\phantichcay\{([^}]*)\}/g, (_match, arg: string) => (trees.add(parseFactorArg(arg)), "")));
-  for (const n of trees) {
-    const svg = factorTreeSvg(n);
-    const image = svg ? await rasterize(svg) : null;
-    if (svg && image) images.set(factorTreeId(n), { ...image, widthPx: Number(/width="(\d+)"/.exec(svg)?.[1] ?? 200) * 0.9 });
-  }
-  // Hand-made trees (\sodocay{[…]}).
+  // Trees (\sodocay{[…]}) become pictures at their natural size.
   for (const found of sources.flatMap((source) => commandArgs(source, "sodocay"))) {
     const tree = parseTree(found.content);
     const id = treeId(found.content);

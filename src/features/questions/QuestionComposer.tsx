@@ -488,6 +488,7 @@ function ComposerScreen() {
                 {SNIPPET_GROUPS.map((group) => (
                   <div className="mb-1 last:mb-0" key={group.title}>
                     <div className="px-2 pb-0.5 pt-1 text-[11px] font-bold uppercase tracking-wide text-arctic-muted">{group.title}</div>
+                    {group.note ? <p className="px-2 pb-1 text-[11px] leading-snug text-arctic-muted">{group.note}</p> : null}
                     <div className="grid gap-0.5 sm:grid-cols-2 lg:grid-cols-4">
                       {group.items.map((item) => (
                         <MenuItem key={item.label} onClick={() => insertSnippet(item)} title={item.hint}>
