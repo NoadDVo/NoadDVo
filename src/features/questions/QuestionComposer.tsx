@@ -447,7 +447,7 @@ function ComposerScreen() {
               <span className="relative shrink-0">
                 <button
                   aria-expanded={figureMenu}
-                  className={clsx(chip, "inline-flex items-center gap-1 !bg-arctic-primary/70")}
+                  className={clsx(chip, "inline-flex items-center gap-1", figureMenu && (isBrutal ? "!bg-arctic-primary" : "!bg-arctic-strong !text-arctic-strong-text"))}
                   onClick={() => {
                     setSnippetMenu(false);
                     setFigureMenu(!figureMenu);
@@ -484,7 +484,7 @@ function ComposerScreen() {
               </button>
             </div>
             {snippetMenu ? (
-              <div className={clsx("mx-2 mb-1.5 max-h-[45vh] overflow-y-auto p-1.5 text-[12px]", isBrutal ? "border-[1.5px] border-arctic-border bg-arctic-surface" : "rounded-control border border-arctic-border/60 bg-arctic-raised")} role="menu">
+              <div className={clsx("mx-2 mb-1.5 max-h-[45vh] overflow-y-auto p-1.5 text-[12px]", isBrutal ? "border-[1.5px] border-arctic-border bg-arctic-surface" : "rounded-md border border-arctic-border/60 bg-arctic-raised")} role="menu">
                 {SNIPPET_GROUPS.map((group) => (
                   <div className="mb-1 last:mb-0" key={group.title}>
                     <div className="px-2 pb-0.5 pt-1 text-[11px] font-bold uppercase tracking-wide text-arctic-muted">{group.title}</div>
@@ -500,7 +500,7 @@ function ComposerScreen() {
               </div>
             ) : null}
             {figureMenu ? (
-              <div className={clsx("mx-2 mb-1.5 grid gap-1 p-1.5 text-[12px] sm:grid-cols-2", isBrutal ? "border-[1.5px] border-arctic-border bg-arctic-surface" : "rounded-control border border-arctic-border/60 bg-arctic-raised")} role="menu">
+              <div className={clsx("mx-2 mb-1.5 grid gap-1 p-1.5 text-[12px] sm:grid-cols-2", isBrutal ? "border-[1.5px] border-arctic-border bg-arctic-surface" : "rounded-md border border-arctic-border/60 bg-arctic-raised")} role="menu">
                 <MenuItem onClick={() => insertFigure("side")} title="\\immini{đề + phương án}{hình}">Hình đang vẽ → bên phải đề</MenuItem>
                 <MenuItem onClick={() => insertFigure("center")} title="\\begin{center}\\hinhve{…}\\end{center} trước các phương án">Hình đang vẽ → giữa, dưới đề</MenuItem>
                 <MenuItem onClick={() => insertFigure("cursor")} title="Đặt \\hinhve{…} đúng chỗ con trỏ trong khung gõ">Hình đang vẽ → tại con trỏ</MenuItem>
